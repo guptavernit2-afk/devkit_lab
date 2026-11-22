@@ -6,6 +6,7 @@ import { validChoices } from './allowed.js';
 import { findingHint } from './hints.js';
 import { validBounds, withinBounds } from './bounds.js';
 import { validKeyList, validExclusiveGroups } from './relationships.js';
+import { nodeProductionRules } from './profiles.js';
 
 const help = `Usage: devkit check [--example <path>] [--env <path>] [--format text|json]
 
@@ -100,7 +101,7 @@ export function inspectSettings(exampleText, envText, { optional = [], types = n
   const example = parseSettings(exampleText);
   const actual = parseSettings(envText);
   const optionalKeys = new Set(optional);
-  if (!validExclusiveGroups(exclusive) || exclusive.some(group => group.some(key => !example.settings.has(key)) || group.filter(key => !optionalKeys.has(key)).length > 1)) throw new CheckInputError('Exclusive groups require unique lists of at least two declared keys with at most one statically required key.');
+  if (!validExclusiveGroups(exclusive) || exclusive.some(group => group.some(key => !example.settings.has(key)) || group.filter(key => !optionalKeys.has(key) || (profile === 'node-production' && key === 'NODE_ENV')).length > 1)) throw new CheckInputError('Exclusive groups require unique lists of at least two declared keys with at most one required key, including profile requirements.');
   for (const [key, keys] of dependsOn) {
     if (!example.settings.has(key) || !validKeyList(keys) || keys.includes(key) || keys.some(target => !example.settings.has(target))) throw new CheckInputError('Dependency rules require distinct declared example keys and non-empty unique key lists.');
   }
@@ -129,6 +130,16 @@ export function inspectSettings(exampleText, envText, { optional = [], types = n
     }
   }
   const findings = [];
+  if (profile === 'node-production') {
+    for (const [key, expected] of nodeProductionRules) {
+      if ((types.has(key) && !matchesType(expected, types.get(key)))
+        || (allowed.has(key) && !allowed.get(key).includes(expected))
+        || (ranges.has(key) && !withinBounds(Number(expected), ranges.get(key)))
+        || (lengths.has(key) && !withinBounds([...expected].length, lengths.get(key)))) {
+        throw new CheckInputError('Conflicting production policy: a type, allowed-value, range, or length rule excludes a profile-required value. Align the rules or select profile none.');
+      }
+    }
+  }
   for (const group of exclusive) {
     const keys = group.filter(key => actual.settings.get(key)?.value.trim());
     if (keys.length > 1) findings.push({ code: 'exclusive', role: 'env', keys, lines: keys.map(key => actual.settings.get(key).lines.at(-1)) });
@@ -172,7 +183,7 @@ export function inspectSettings(exampleText, envText, { optional = [], types = n
     }
   }
   if (profile === 'node-production') {
-    for (const [key, expected, required] of [['NODE_ENV', 'production', true], ['DEBUG', 'false', false]]) {
+    for (const [key, expected, required] of nodeProductionRules) {
       const entry = actual.settings.get(key);
       if ((!entry && required) || (entry && entry.value !== expected)) {
         findings.push({ code: 'profile', role: 'env', key, ...(entry ? { line: entry.lines.at(-1) } : {}), profile });
