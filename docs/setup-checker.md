@@ -331,3 +331,8 @@ checks absent optional settings, so a contradictory policy cannot stay hidden.
 Checks use effective rules after CLI overrides. Lists containing both valid and
 invalid choices remain supported: actual settings must satisfy both rules.
 This detects allowed/type contradictions only, not every possible policy conflict.
+
+Physical dotenv lines are separated by LF, CRLF, or CR. Unicode line and paragraph
+separators (U+2028/U+2029) inside values are preserved as data, including JSON
+strings. They are also accepted inside comments and do not increment diagnostic
+line numbers. Existing trimming rules for unquoted values still apply.

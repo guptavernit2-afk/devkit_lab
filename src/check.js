@@ -39,7 +39,7 @@ function parseValue(source) {
   for (let i = 1; i < text.length; i++) {
     const char = text[i];
     if (char === quote) {
-      if (!/^[ \t]*(?:#.*)?$/.test(text.slice(i + 1))) return null;
+      if (!/^[ \t]*(?:#[\s\S]*)?$/.test(text.slice(i + 1))) return null;
       return { value, referenceSource: text.slice(1, i), literal: quote === "'" };
     }
     if (quote === '"' && char === '\\' && i + 1 < text.length) {
@@ -59,8 +59,8 @@ export function parseSettings(source) {
   for (let index = 0; index < lines.length; index++) {
     const line = lines[index];
     const startLine = index + 1;
-    if (/^\s*(?:#.*)?$/.test(line)) continue;
-    const match = /^[ \t]*(?:export[ \t]+)?([A-Za-z_][A-Za-z0-9_]*)[ \t]*=(.*)$/.exec(line);
+    if (/^\s*(?:#[\s\S]*)?$/.test(line)) continue;
+    const match = /^[ \t]*(?:export[ \t]+)?([A-Za-z_][A-Za-z0-9_]*)[ \t]*=([\s\S]*)$/.exec(line);
     let raw = match?.[2];
     if (raw && /^[ \t]*['"]/.test(raw)) {
       const quote = raw.trimStart()[0];
