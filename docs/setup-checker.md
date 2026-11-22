@@ -382,3 +382,10 @@ unique declared keys, cannot repeat in another order, and may contain at most
 one statically required key. CLI optional overrides participate in that check.
 Overlapping groups are allowed. This is not an exactly-one rule or a complete
 solver for interactions with dependency rules. All groups are config-only.
+
+Production profiles are checked for direct policy contradictions before findings
+are generated. Rules for NODE_ENV and DEBUG must permit their profile values,
+including type, allowed-value and length rules—even if the key is optional or
+absent. NODE_ENV counts as required in exclusive groups under node-production.
+Contradictions exit 2 with value-free guidance. Use compatible rules or explicitly
+select `--profile none`; this does not solve all cross-rule dependency conflicts.
