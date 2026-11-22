@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { settingTypes } from './types.js';
 import { validChoices } from './allowed.js';
 import { validBounds } from './bounds.js';
-import { validKeyList } from './relationships.js';
+import { validKeyList, validExclusiveGroups } from './relationships.js';
 
 const name = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -17,7 +17,8 @@ export function loadPolicy(path) {
     stage = 'json';
     const policy = JSON.parse(text);
     stage = 'schema';
-    if (!object(policy) || policy.schemaVersion !== 1 || Object.keys(policy).some(key => !['schemaVersion', 'optional', 'types', 'references', 'extras', 'profile', 'allowed', 'ranges', 'lengths', 'dependsOn'].includes(key))) throw new Error();
+    if (!object(policy) || policy.schemaVersion !== 1 || Object.keys(policy).some(key => !['schemaVersion', 'optional', 'types', 'references', 'extras', 'profile', 'allowed', 'ranges', 'lengths', 'dependsOn', 'exclusive'].includes(key))) throw new Error();
+    if (policy.exclusive !== undefined && !validExclusiveGroups(policy.exclusive)) throw new Error();
     if (policy.dependsOn !== undefined && (!object(policy.dependsOn) || Object.entries(policy.dependsOn).some(([key, keys]) => !name.test(key) || !validKeyList(keys) || keys.includes(key)))) throw new Error();
     if (policy.lengths !== undefined && (!object(policy.lengths) || Object.entries(policy.lengths).some(([key, rule]) => !name.test(key) || !validBounds(rule, true)))) throw new Error();
     if (policy.ranges !== undefined && (!object(policy.ranges) || Object.entries(policy.ranges).some(([key, rule]) => !name.test(key) || !validBounds(rule)))) throw new Error();
@@ -28,6 +29,7 @@ export function loadPolicy(path) {
     if (policy.extras !== undefined && !['allow', 'error'].includes(policy.extras)) throw new Error();
     if (policy.profile !== undefined && !['none', 'node-production'].includes(policy.profile)) throw new Error();
     const options = new Map();
+    if (policy.exclusive !== undefined) options.set('--exclusive', policy.exclusive);
     if (policy.dependsOn !== undefined) options.set('--dependsOn', new Map(Object.entries(policy.dependsOn)));
     if (policy.lengths !== undefined) options.set('--lengths', new Map(Object.entries(policy.lengths)));
     if (policy.ranges !== undefined) options.set('--ranges', new Map(Object.entries(policy.ranges)));
