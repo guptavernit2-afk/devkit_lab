@@ -4,3 +4,8 @@ export function validKeyList(keys, minimum = 1) {
     && keys.every(key => typeof key === 'string' && settingName.test(key))
     && new Set(keys).size === keys.length;
 }
+
+export function validExclusiveGroups(groups) {
+  return Array.isArray(groups) && groups.every(group => validKeyList(group, 2))
+    && new Set(groups.map(group => [...group].sort().join(','))).size === groups.length;
+}

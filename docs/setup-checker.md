@@ -370,3 +370,15 @@ The trigger is presence, so even literal false or zero activates a dependency.
 Empty triggers already fail the empty check. Rules do not expand values or infer
 boolean meaning. Mutual dependencies are permitted and do not recurse. Rules are
 config-only; `required` remains the count of statically required example keys.
+
+### Mutually exclusive choices
+
+Configure `"exclusive": [["AUTH_TOKEN", "AUTH_PASSWORD"]]` and normally mark both
+keys optional. At most one may contain a non-blank value; zero is allowed.
+Empty declarations still fail the empty check. A conflict emits one `exclusive`
+finding per group, with populated `keys` and corresponding declaration `lines`.
+These are names/locations only, not values. Groups must contain at least two
+unique declared keys, cannot repeat in another order, and may contain at most
+one statically required key. CLI optional overrides participate in that check.
+Overlapping groups are allowed. This is not an exactly-one rule or a complete
+solver for interactions with dependency rules. All groups are config-only.

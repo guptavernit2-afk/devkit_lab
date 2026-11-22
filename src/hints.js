@@ -1,4 +1,5 @@
 const hints = {
+  exclusive: 'Keep at most one non-blank setting from this policy group; remove unused alternatives rather than leaving empty declarations.',
   dependency: 'Configure the required companion setting, or remove the triggering setting if the integration is unused.',
   length: 'Adjust this setting to the policy\'s inclusive character-count bounds; Unicode code points are counted, not bytes.',
   range: 'Choose an integer within this key\'s inclusive min/max bounds in the policy file.',
