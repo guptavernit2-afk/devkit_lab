@@ -389,3 +389,14 @@ including type, allowed-value and length rules—even if the key is optional or
 absent. NODE_ENV counts as required in exclusive groups under node-production.
 Contradictions exit 2 with value-free guidance. Use compatible rules or explicitly
 select `--profile none`; this does not solve all cross-rule dependency conflicts.
+
+### Markdown reports
+
+Use `--format markdown` for a human-readable table suitable for a CI artifact.
+Add `--explain on` to include fix guidance. Markdown, text, and JSON use identical
+findings and exit codes; argument/file errors still use stderr with exit 2.
+Reports include setting names, groups and line numbers, but omit values and paths.
+Table content is escaped. For machine consumers, keep using versioned JSON.
+Shell redirection can save the output: `node bin/devkit.js check --format markdown > setup-report.md`.
+The checker itself does not create or upload an artifact; preserve its nonzero
+exit status when integrating with your CI job.
