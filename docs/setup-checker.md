@@ -336,3 +336,14 @@ Physical dotenv lines are separated by LF, CRLF, or CR. Unicode line and paragra
 separators (U+2028/U+2029) inside values are preserved as data, including JSON
 strings. They are also accepted inside comments and do not increment diagnostic
 line numbers. Existing trimming rules for unquoted values still apply.
+
+### Numeric bounds
+
+For counts such as worker concurrency, configure `"types": { "WORKERS": "integer" }`
+and `"ranges": { "WORKERS": { "min": 1, "max": 8 } }`. Bounds are inclusive safe
+integers; either bound may be omitted, but not both. Range rules require an
+explicit integer/port type and an example key. Invalid integers produce `type`;
+valid integers outside bounds produce `range`. Missing/empty rules still apply.
+Optional absent keys are skipped. Impossible allowed/type/range combinations
+and port ranges outside 1–65535 fail with exit 2. Rules are config-only; clearing
+their required type with `--types -` is an input error. Reports omit values/bounds.
