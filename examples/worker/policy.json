@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "optional": ["SMTP_HOST", "SMTP_USER", "AUTH_TOKEN", "AUTH_PASSWORD"],
+  "types": { "WORKERS": "integer", "OPTIONS": "json" },
+  "ranges": { "WORKERS": { "min": 1, "max": 8 } },
+  "lengths": { "SERVICE_LABEL": { "min": 3, "max": 24 } },
+  "dependsOn": { "SMTP_HOST": ["SMTP_USER"] },
+  "exclusive": [["AUTH_TOKEN", "AUTH_PASSWORD"]],
+  "profile": "node-production",
+  "extras": "error"
+}
