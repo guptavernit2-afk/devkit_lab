@@ -347,3 +347,14 @@ valid integers outside bounds produce `range`. Missing/empty rules still apply.
 Optional absent keys are skipped. Impossible allowed/type/range combinations
 and port ranges outside 1–65535 fail with exit 2. Rules are config-only; clearing
 their required type with `--types -` is an input error. Reports omit values/bounds.
+
+### Text-length bounds
+
+Use `"lengths": { "SERVICE_LABEL": { "min": 2, "max": 30 } }` in policy JSON.
+Counts are Unicode code points after dotenv decoding, including preserved quoted
+spaces/newlines; they are not bytes or grapheme clusters. Bounds are inclusive
+nonnegative safe integers; either may be omitted, but not both. Missing/empty
+checks still apply even if min is zero. Absent optional keys are skipped.
+Failures use `length` with key and line, without values or observed lengths.
+Allowed lists must contain at least one choice satisfying all configured rules.
+Length is not a measure of credential strength. These rules are config-only.

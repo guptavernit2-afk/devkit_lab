@@ -16,7 +16,8 @@ export function loadPolicy(path) {
     stage = 'json';
     const policy = JSON.parse(text);
     stage = 'schema';
-    if (!object(policy) || policy.schemaVersion !== 1 || Object.keys(policy).some(key => !['schemaVersion', 'optional', 'types', 'references', 'extras', 'profile', 'allowed', 'ranges'].includes(key))) throw new Error();
+    if (!object(policy) || policy.schemaVersion !== 1 || Object.keys(policy).some(key => !['schemaVersion', 'optional', 'types', 'references', 'extras', 'profile', 'allowed', 'ranges', 'lengths'].includes(key))) throw new Error();
+    if (policy.lengths !== undefined && (!object(policy.lengths) || Object.entries(policy.lengths).some(([key, rule]) => !name.test(key) || !validBounds(rule, true)))) throw new Error();
     if (policy.ranges !== undefined && (!object(policy.ranges) || Object.entries(policy.ranges).some(([key, rule]) => !name.test(key) || !validBounds(rule)))) throw new Error();
     if (policy.allowed !== undefined && (!object(policy.allowed) || Object.entries(policy.allowed).some(([key, values]) => !name.test(key) || !validChoices(values)))) throw new Error();
     if (policy.optional !== undefined && (!Array.isArray(policy.optional) || policy.optional.some(key => typeof key !== 'string' || !name.test(key)) || new Set(policy.optional).size !== policy.optional.length)) throw new Error();
@@ -25,6 +26,7 @@ export function loadPolicy(path) {
     if (policy.extras !== undefined && !['allow', 'error'].includes(policy.extras)) throw new Error();
     if (policy.profile !== undefined && !['none', 'node-production'].includes(policy.profile)) throw new Error();
     const options = new Map();
+    if (policy.lengths !== undefined) options.set('--lengths', new Map(Object.entries(policy.lengths)));
     if (policy.ranges !== undefined) options.set('--ranges', new Map(Object.entries(policy.ranges)));
     if (policy.allowed !== undefined) options.set('--allowed', new Map(Object.entries(policy.allowed)));
     if (policy.optional !== undefined) options.set('--optional', policy.optional.join(','));
