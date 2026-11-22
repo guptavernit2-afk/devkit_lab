@@ -7,13 +7,15 @@ import { findingHint } from './hints.js';
 import { validBounds, withinBounds } from './bounds.js';
 import { validKeyList, validExclusiveGroups } from './relationships.js';
 import { nodeProductionRules } from './profiles.js';
+import { markdownReport } from './markdown-report.js';
 
-const help = `Usage: devkit check [--example <path>] [--env <path>] [--format text|json]
+const help = `Usage: devkit check [--example <path>] [--env <path>] [--format text|json|markdown]
 
 Compare .env.example with .env (the default paths).
 Report missing settings, empty values, and duplicate keys without printing values.
 Example keys are required unless optional. Files are read locally and never changed.
 Output defaults to text; --format json emits a versioned report without values.
+Use --format markdown for a shareable table; exit codes remain unchanged.
 Options: --optional KEY1,KEY2 allows listed example keys to be absent.
          --config <path> loads policy rules from a JSON file; CLI rules override.
          --env - or --example - reads one settings input from standard input.
@@ -230,8 +232,8 @@ export function checkCommand(args) {
       else if (!seen.has(flag)) options.set(flag, value);
     }
   }
-  if (!['text', 'json'].includes(options.get('--format'))) {
-    throw new CheckInputError('Format must be text or json.');
+  if (!['text', 'json', 'markdown'].includes(options.get('--format'))) {
+    throw new CheckInputError('Format must be text, json, or markdown.');
   }
   const optional = options.get('--optional') && options.get('--optional') !== '-' ? options.get('--optional').split(',') : [];
   if (optional.some(key => !/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) || new Set(optional).size !== optional.length) {
@@ -250,6 +252,7 @@ export function checkCommand(args) {
   if (options.get('--example') === '-' && options.get('--env') === '-') throw new CheckInputError('Only one settings input can use standard input.');
   const report = inspectSettings(readSettings(options.get('--example'), 'example'), readSettings(options.get('--env'), 'env'), { optional, types, allowed, ranges, lengths, dependsOn, exclusive, references: options.get('--references') === 'check', extras: options.get('--extras') === 'error', profile: options.get('--profile') });
   if (options.get('--explain') === 'on') report.findings = report.findings.map(finding => ({ ...finding, hint: findingHint(finding) }));
+  if (options.get('--format') === 'markdown') return { output: markdownReport(report), exitCode: report.findings.length ? 1 : 0 };
   if (options.get('--format') === 'json') {
     return {
       output: JSON.stringify({
