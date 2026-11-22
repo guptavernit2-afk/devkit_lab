@@ -1,4 +1,5 @@
 const hints = {
+  length: 'Adjust this setting to the policy\'s inclusive character-count bounds; Unicode code points are counted, not bytes.',
   range: 'Choose an integer within this key\'s inclusive min/max bounds in the policy file.',
   invalid: 'Use KEY=value syntax; close quotes and keep trailing text in a comment.',
   duplicate: 'Keep one declaration for this key in the indicated file.',

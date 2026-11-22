@@ -94,11 +94,14 @@ export function parseSettings(source) {
   return { settings, invalidLines };
 }
 
-export function inspectSettings(exampleText, envText, { optional = [], types = new Map(), allowed = new Map(), ranges = new Map(), references = false, extras = false, profile = 'none' } = {}) {
+export function inspectSettings(exampleText, envText, { optional = [], types = new Map(), allowed = new Map(), ranges = new Map(), lengths = new Map(), references = false, extras = false, profile = 'none' } = {}) {
   if (!['none', 'node-production'].includes(profile)) throw new CheckInputError('Profile must be none or node-production.');
   const example = parseSettings(exampleText);
   const actual = parseSettings(envText);
   const optionalKeys = new Set(optional);
+  for (const [key, rule] of lengths) {
+    if (!example.settings.has(key) || !validBounds(rule, true)) throw new CheckInputError('Length rules require example keys and ordered nonnegative integer bounds.');
+  }
   for (const [key, rule] of ranges) {
     if (!example.settings.has(key) || !validBounds(rule) || !['integer', 'port'].includes(types.get(key))) throw new CheckInputError('Range rules require example keys, integer or port types, and ordered safe integer bounds.');
     if (types.get(key) === 'port' && ((rule.max ?? 65535) < 1 || (rule.min ?? 1) > 65535)) throw new CheckInputError('Range rules must overlap the port interval.');
@@ -116,8 +119,8 @@ export function inspectSettings(exampleText, envText, { optional = [], types = n
   }
   for (const [key, values] of allowed) {
     const type = types.get(key);
-    if (type && !values.some(value => matchesType(value, type) && (!ranges.has(key) || withinBounds(Number(value), ranges.get(key))))) {
-      throw new CheckInputError('Conflicting policy rules: an allowed-value list has no value matching its type and numeric bounds. Align these rules.');
+    if (!values.some(value => (!type || matchesType(value, type)) && (!ranges.has(key) || withinBounds(Number(value), ranges.get(key))) && (!lengths.has(key) || withinBounds([...value].length, lengths.get(key))))) {
+      throw new CheckInputError('Conflicting policy rules: an allowed-value list has no value matching its type, numeric bounds, and length bounds. Align these rules.');
     }
   }
   const findings = [];
@@ -144,6 +147,7 @@ export function inspectSettings(exampleText, envText, { optional = [], types = n
     if (!entry.value.trim()) findings.push({ code: 'empty', role: 'env', key, line: entry.lines.at(-1) });
     const type = types.get(key);
     const value = entry.value;
+    if (lengths.has(key) && value.trim() && !withinBounds([...value].length, lengths.get(key))) findings.push({ code: 'length', role: 'env', key, line: entry.lines.at(-1) });
     if (ranges.has(key) && value.trim() && matchesType(value, type) && !withinBounds(Number(value), ranges.get(key))) findings.push({ code: 'range', role: 'env', key, line: entry.lines.at(-1) });
     if (allowed.has(key) && value.trim() && !allowed.get(key).includes(value)) {
       findings.push({ code: 'allowed', role: 'env', key, line: entry.lines.at(-1) });
@@ -178,6 +182,7 @@ export function checkCommand(args) {
   const seen = new Set();
   let allowed = new Map();
   let ranges = new Map();
+  let lengths = new Map();
   for (let i = 0; i < args.length; i += 2) {
     const flag = args[i];
     const value = args[i + 1];
@@ -191,6 +196,7 @@ export function checkCommand(args) {
     for (const [flag, value] of loadPolicy(options.get('--config'))) {
       if (flag === '--allowed') allowed = value;
       else if (flag === '--ranges') ranges = value;
+      else if (flag === '--lengths') lengths = value;
       else if (!seen.has(flag)) options.set(flag, value);
     }
   }
@@ -212,7 +218,7 @@ export function checkCommand(args) {
   if (!['none', 'node-production'].includes(options.get('--profile'))) throw new CheckInputError('Profile must be none or node-production.');
   if (!['on', 'off'].includes(options.get('--explain'))) throw new CheckInputError('Explain must be on or off.');
   if (options.get('--example') === '-' && options.get('--env') === '-') throw new CheckInputError('Only one settings input can use standard input.');
-  const report = inspectSettings(readSettings(options.get('--example'), 'example'), readSettings(options.get('--env'), 'env'), { optional, types, allowed, ranges, references: options.get('--references') === 'check', extras: options.get('--extras') === 'error', profile: options.get('--profile') });
+  const report = inspectSettings(readSettings(options.get('--example'), 'example'), readSettings(options.get('--env'), 'env'), { optional, types, allowed, ranges, lengths, references: options.get('--references') === 'check', extras: options.get('--extras') === 'error', profile: options.get('--profile') });
   if (options.get('--explain') === 'on') report.findings = report.findings.map(finding => ({ ...finding, hint: findingHint(finding) }));
   if (options.get('--format') === 'json') {
     return {
@@ -241,6 +247,7 @@ export function checkCommand(args) {
     if (code === 'type') output.push(`TYPE env: ${key} (line ${line}) — expected ${finding.expected}.`);
     if (code === 'allowed') output.push(`ALLOWED env: ${key} (line ${line}) — choose a value permitted by the project policy.`);
     if (code === 'range') output.push(`RANGE env: ${key} (line ${line}) — outside the configured numeric bounds.`);
+    if (code === 'length') output.push(`LENGTH env: ${key} (line ${line}) — outside the configured text-length bounds.`);
     if (code === 'no-requirements') output.push('INVALID example: no settings defined; add the required keys.');
     if (finding.hint) output.push(`  Fix: ${finding.hint}`);
   }
