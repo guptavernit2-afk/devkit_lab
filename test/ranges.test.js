@@ -14,3 +14,15 @@ test('invalid or impossible range policies fail before checking values', () => {
   assert.throws(() => inspectSettings('WORKERS=', '', { ...rules, allowed: new Map([['WORKERS', ['0']]]) }), e => e.exitCode === 2);
   assert.throws(() => inspectSettings('WORKERS=', '', { types: new Map([['WORKERS', 'port']]), ranges: new Map([['WORKERS', { max: 0 }]]) }), e => e.exitCode === 2);
 });
+
+import { policyFixture } from './helpers/policy-fixture.js';
+test('range config loading validates shapes and renders safe JSON/text guidance', t => {
+  const run = policyFixture(t, 'WORKERS=', 'WORKERS=99', { types: { WORKERS: 'integer' }, ranges: { WORKERS: { min: 1, max: 8 } } });
+  const report = JSON.parse(run('--format', 'json', '--explain', 'on').output);
+  assert.equal(report.findings[0].code, 'range');
+  assert.match(run('--explain', 'on').output, /RANGE env: WORKERS/);
+  assert.doesNotMatch(run().output, /99/);
+  for (const ranges of [[], { WORKERS: {} }, { WORKERS: { min: 'private' } }, { 'BAD-NAME': { min: 1 } }]) {
+    assert.throws(() => policyFixture(t, 'WORKERS=', 'WORKERS=1', { ranges })(), e => e.exitCode === 2 && !e.message.includes('private'));
+  }
+});

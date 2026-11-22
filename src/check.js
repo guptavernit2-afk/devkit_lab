@@ -117,7 +117,7 @@ export function inspectSettings(exampleText, envText, { optional = [], types = n
   for (const [key, values] of allowed) {
     const type = types.get(key);
     if (type && !values.some(value => matchesType(value, type) && (!ranges.has(key) || withinBounds(Number(value), ranges.get(key))))) {
-      throw new CheckInputError('Conflicting policy rules: an allowed-value list has no value matching its type. Align the allowed list and type rule.');
+      throw new CheckInputError('Conflicting policy rules: an allowed-value list has no value matching its type and numeric bounds. Align these rules.');
     }
   }
   const findings = [];

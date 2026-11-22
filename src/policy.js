@@ -36,7 +36,7 @@ export function loadPolicy(path) {
       read: 'Cannot read policy file. Check the path and permissions.',
       encoding: 'Policy file must use valid UTF-8 encoding.',
       json: 'Policy file must contain valid JSON. Check commas, quotes, and brackets.',
-      schema: 'Policy schema is invalid. Use schemaVersion 1 and valid optional, types, references, extras, profile, or allowed rules.',
+      schema: 'Policy schema is invalid. Use schemaVersion 1, supported rule fields, and valid rule shapes from the checker guide.',
     };
     const error = new Error(messages[stage]);
     error.exitCode = 2;
