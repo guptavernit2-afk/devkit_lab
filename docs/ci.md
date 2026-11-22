@@ -18,6 +18,12 @@ The [service onboarding example](service-onboarding.md) extends this with a
 versioned policy, HTTP endpoints, allowed values, production rules and fix hints.
 Run `npm run test:service`; it is also covered by the main `npm test` CI matrix.
 
+The [worker setup example](worker-setup.md) adds numeric/length bounds, companion
+keys, exclusive choices, and Markdown output. `npm run test:worker` verifies
+passing and failing fixtures across all report formats and stdin. It also runs
+under the existing test matrix. Markdown is a presentation format; retain JSON
+for machine consumers and preserve nonzero exit codes when saving reports.
+
 ## Add a real preflight step
 
 In a checkout containing devkit-lab and your project's example and candidate

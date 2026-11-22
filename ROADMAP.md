@@ -27,6 +27,10 @@ PR and commit counts are secondary to useful, reliable behavior.
 - Diagnose policy read, encoding, JSON, and schema failures without leaking contents.
 - Clear inherited optional/type rules explicitly from the CLI.
 - Validate decimal integers and JSON syntax in structured environment settings.
+- Constrain numeric values and Unicode text lengths with project-specific bounds.
+- Check companion-setting dependencies and mutually exclusive configuration choices.
+- Reject direct contradictions between project rules and production profiles.
+- Render value-free Markdown reports and verify combined rules in a worker setup demo.
 
 ## Next, in priority order
 

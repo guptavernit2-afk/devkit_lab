@@ -63,7 +63,13 @@ It combines endpoint validation, allowed log levels, production rules, multiline
 settings, references, and fix hints. Run `npm run test:service` to verify the
 broken-to-corrected workflow locally.
 
+The [worker setup walkthrough](docs/worker-setup.md) demonstrates numeric bounds,
+Unicode-aware text lengths, companion keys and exclusive choices. Run
+`npm run test:worker` to verify the combined flow. Use `--format markdown` for
+a readable CI report with the same findings and exit codes as text and JSON.
+
 ## Supporting developer tools
+
 
 
 - [Base64 text conversion](docs/base64.md)
