@@ -358,3 +358,15 @@ checks still apply even if min is zero. Absent optional keys are skipped.
 Failures use `length` with key and line, without values or observed lengths.
 Allowed lists must contain at least one choice satisfying all configured rules.
 Length is not a measure of credential strength. These rules are config-only.
+
+### Companion settings
+
+Configure `"dependsOn": { "SMTP_HOST": ["SMTP_USER"] }` to require SMTP_USER
+when SMTP_HOST has a non-blank value. All names must be declared in the example.
+Mark integration keys optional if the entire integration may be absent. A missing
+optional companion produces `dependency` with `key` and `requiredBy`; ordinary
+missing/empty findings cover required or empty companions without duplication.
+The trigger is presence, so even literal false or zero activates a dependency.
+Empty triggers already fail the empty check. Rules do not expand values or infer
+boolean meaning. Mutual dependencies are permitted and do not recurse. Rules are
+config-only; `required` remains the count of statically required example keys.

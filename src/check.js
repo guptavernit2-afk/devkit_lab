@@ -5,6 +5,7 @@ import { settingTypes, matchesType } from './types.js';
 import { validChoices } from './allowed.js';
 import { findingHint } from './hints.js';
 import { validBounds, withinBounds } from './bounds.js';
+import { validKeyList } from './relationships.js';
 
 const help = `Usage: devkit check [--example <path>] [--env <path>] [--format text|json]
 
@@ -94,11 +95,14 @@ export function parseSettings(source) {
   return { settings, invalidLines };
 }
 
-export function inspectSettings(exampleText, envText, { optional = [], types = new Map(), allowed = new Map(), ranges = new Map(), lengths = new Map(), references = false, extras = false, profile = 'none' } = {}) {
+export function inspectSettings(exampleText, envText, { optional = [], types = new Map(), allowed = new Map(), ranges = new Map(), lengths = new Map(), dependsOn = new Map(), references = false, extras = false, profile = 'none' } = {}) {
   if (!['none', 'node-production'].includes(profile)) throw new CheckInputError('Profile must be none or node-production.');
   const example = parseSettings(exampleText);
   const actual = parseSettings(envText);
   const optionalKeys = new Set(optional);
+  for (const [key, keys] of dependsOn) {
+    if (!example.settings.has(key) || !validKeyList(keys) || keys.includes(key) || keys.some(target => !example.settings.has(target))) throw new CheckInputError('Dependency rules require distinct declared example keys and non-empty unique key lists.');
+  }
   for (const [key, rule] of lengths) {
     if (!example.settings.has(key) || !validBounds(rule, true)) throw new CheckInputError('Length rules require example keys and ordered nonnegative integer bounds.');
   }
@@ -124,6 +128,12 @@ export function inspectSettings(exampleText, envText, { optional = [], types = n
     }
   }
   const findings = [];
+  for (const [key, keys] of dependsOn) {
+    if (!actual.settings.get(key)?.value.trim()) continue;
+    for (const target of keys) {
+      if (!actual.settings.has(target) && optionalKeys.has(target)) findings.push({ code: 'dependency', role: 'env', key: target, requiredBy: key });
+    }
+  }
   const cycles = references ? cycleMembers(actual.settings) : new Set();
   for (const [role, parsed] of [['example', example], ['env', actual]]) {
     for (const line of parsed.invalidLines) {
@@ -183,6 +193,7 @@ export function checkCommand(args) {
   let allowed = new Map();
   let ranges = new Map();
   let lengths = new Map();
+  let dependsOn = new Map();
   for (let i = 0; i < args.length; i += 2) {
     const flag = args[i];
     const value = args[i + 1];
@@ -197,6 +208,7 @@ export function checkCommand(args) {
       if (flag === '--allowed') allowed = value;
       else if (flag === '--ranges') ranges = value;
       else if (flag === '--lengths') lengths = value;
+      else if (flag === '--dependsOn') dependsOn = value;
       else if (!seen.has(flag)) options.set(flag, value);
     }
   }
@@ -218,7 +230,7 @@ export function checkCommand(args) {
   if (!['none', 'node-production'].includes(options.get('--profile'))) throw new CheckInputError('Profile must be none or node-production.');
   if (!['on', 'off'].includes(options.get('--explain'))) throw new CheckInputError('Explain must be on or off.');
   if (options.get('--example') === '-' && options.get('--env') === '-') throw new CheckInputError('Only one settings input can use standard input.');
-  const report = inspectSettings(readSettings(options.get('--example'), 'example'), readSettings(options.get('--env'), 'env'), { optional, types, allowed, ranges, lengths, references: options.get('--references') === 'check', extras: options.get('--extras') === 'error', profile: options.get('--profile') });
+  const report = inspectSettings(readSettings(options.get('--example'), 'example'), readSettings(options.get('--env'), 'env'), { optional, types, allowed, ranges, lengths, dependsOn, references: options.get('--references') === 'check', extras: options.get('--extras') === 'error', profile: options.get('--profile') });
   if (options.get('--explain') === 'on') report.findings = report.findings.map(finding => ({ ...finding, hint: findingHint(finding) }));
   if (options.get('--format') === 'json') {
     return {
@@ -248,6 +260,7 @@ export function checkCommand(args) {
     if (code === 'allowed') output.push(`ALLOWED env: ${key} (line ${line}) — choose a value permitted by the project policy.`);
     if (code === 'range') output.push(`RANGE env: ${key} (line ${line}) — outside the configured numeric bounds.`);
     if (code === 'length') output.push(`LENGTH env: ${key} (line ${line}) — outside the configured text-length bounds.`);
+    if (code === 'dependency') output.push(`DEPENDENCY env: ${key} — required when ${finding.requiredBy} is configured.`);
     if (code === 'no-requirements') output.push('INVALID example: no settings defined; add the required keys.');
     if (finding.hint) output.push(`  Fix: ${finding.hint}`);
   }
