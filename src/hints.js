@@ -1,4 +1,5 @@
 const hints = {
+  range: 'Choose an integer within this key\'s inclusive min/max bounds in the policy file.',
   invalid: 'Use KEY=value syntax; close quotes and keep trailing text in a comment.',
   duplicate: 'Keep one declaration for this key in the indicated file.',
   missing: 'Add this key to the actual settings file, or mark it optional in the policy if the app permits omission.',

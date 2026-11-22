@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { settingTypes } from './types.js';
 import { validChoices } from './allowed.js';
+import { validBounds } from './bounds.js';
 
 const name = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -15,7 +16,8 @@ export function loadPolicy(path) {
     stage = 'json';
     const policy = JSON.parse(text);
     stage = 'schema';
-    if (!object(policy) || policy.schemaVersion !== 1 || Object.keys(policy).some(key => !['schemaVersion', 'optional', 'types', 'references', 'extras', 'profile', 'allowed'].includes(key))) throw new Error();
+    if (!object(policy) || policy.schemaVersion !== 1 || Object.keys(policy).some(key => !['schemaVersion', 'optional', 'types', 'references', 'extras', 'profile', 'allowed', 'ranges'].includes(key))) throw new Error();
+    if (policy.ranges !== undefined && (!object(policy.ranges) || Object.entries(policy.ranges).some(([key, rule]) => !name.test(key) || !validBounds(rule)))) throw new Error();
     if (policy.allowed !== undefined && (!object(policy.allowed) || Object.entries(policy.allowed).some(([key, values]) => !name.test(key) || !validChoices(values)))) throw new Error();
     if (policy.optional !== undefined && (!Array.isArray(policy.optional) || policy.optional.some(key => typeof key !== 'string' || !name.test(key)) || new Set(policy.optional).size !== policy.optional.length)) throw new Error();
     if (policy.types !== undefined && (!object(policy.types) || Object.entries(policy.types).some(([key, type]) => !name.test(key) || !settingTypes.includes(type)))) throw new Error();
@@ -23,6 +25,7 @@ export function loadPolicy(path) {
     if (policy.extras !== undefined && !['allow', 'error'].includes(policy.extras)) throw new Error();
     if (policy.profile !== undefined && !['none', 'node-production'].includes(policy.profile)) throw new Error();
     const options = new Map();
+    if (policy.ranges !== undefined) options.set('--ranges', new Map(Object.entries(policy.ranges)));
     if (policy.allowed !== undefined) options.set('--allowed', new Map(Object.entries(policy.allowed)));
     if (policy.optional !== undefined) options.set('--optional', policy.optional.join(','));
     if (policy.types !== undefined) options.set('--types', Object.entries(policy.types).map(([key, type]) => `${key}:${type}`).join(','));
