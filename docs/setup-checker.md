@@ -400,3 +400,9 @@ Table content is escaped. For machine consumers, keep using versioned JSON.
 Shell redirection can save the output: `node bin/devkit.js check --format markdown > setup-report.md`.
 The checker itself does not create or upload an artifact; preserve its nonzero
 exit status when integrating with your CI job.
+
+Duplicate diagnostics retain every declaration's opening line in source order,
+including multiline values. Duplicate tracking appends line numbers without
+copying all previous locations on each declaration, so generated files with many
+repeated keys do not incur quadratic line-list copying. Reports still list every
+duplicate location, and the final declaration supplies the checked value.
