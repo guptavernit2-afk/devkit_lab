@@ -93,7 +93,9 @@ export function parseSettings(source) {
     const key = match[1];
     const previous = settings.get(key);
     const referenceInfo = parsed.literal ? { references: [], unsupported: false } : inspectReferences(parsed.referenceSource);
-    settings.set(key, { value: parsed.value, ...referenceInfo, lines: [...(previous?.lines ?? []), startLine] });
+    const declarationLines = previous?.lines ?? [];
+    declarationLines.push(startLine);
+    settings.set(key, { value: parsed.value, ...referenceInfo, lines: declarationLines });
   }
   return { settings, invalidLines };
 }
