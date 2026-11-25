@@ -341,6 +341,12 @@ separators (U+2028/U+2029) inside values are preserved as data, including JSON
 strings. They are also accepted inside comments and do not increment diagnostic
 line numbers. Existing trimming rules for unquoted values still apply.
 
+For object-shaped settings such as a map of feature names, use
+`--types FEATURES:json-object` or `"types": { "FEATURES": "json-object" }`.
+This accepts objects including `{}` and rejects arrays, scalars, and null.
+The contents may contain any valid JSON properties. Use `json` when the app
+accepts any JSON value.
+
 ### Numeric bounds
 
 For counts such as worker concurrency, configure `"types": { "WORKERS": "integer" }`
