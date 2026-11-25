@@ -381,6 +381,18 @@ Empty triggers already fail the empty check. Rules do not expand values or infer
 boolean meaning. Mutual dependencies are permitted and do not recurse. Rules are
 config-only; `required` remains the count of statically required example keys.
 
+### Require settings when a feature is enabled
+
+With `"types": { "EMAIL_ENABLED": "boolean" }` and
+`"requiresWhenTrue": { "EMAIL_ENABLED": ["SMTP_HOST"] }`, the optional SMTP_HOST
+setting is required when EMAIL_ENABLED is exactly `true`. An absent or false
+flag leaves the companion optional. A non-boolean flag produces its normal
+type finding. Use `dependsOn` when any populated trigger should require the
+companion. Reports use `boolean-dependency` for a missing optional companion.
+Required or declared-empty companions still use the normal missing or empty
+findings. All names must be declared, and the effective trigger type must
+remain boolean, including after CLI overrides.
+
 ### Mutually exclusive choices
 
 Configure `"exclusive": [["AUTH_TOKEN", "AUTH_PASSWORD"]]` and normally mark both
