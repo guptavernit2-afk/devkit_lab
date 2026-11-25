@@ -1,8 +1,13 @@
-export const settingTypes = ['boolean', 'port', 'http-url', 'integer', 'json'];
+export const settingTypes = ['boolean', 'port', 'http-url', 'integer', 'json', 'json-object'];
 
 export function matchesType(value, type) {
-  if (type === 'json') {
-    try { JSON.parse(value); return true; } catch { return false; }
+  if (type === 'json' || type === 'json-object') {
+    try {
+      const parsed = JSON.parse(value);
+      return type === 'json' || (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed));
+    } catch {
+      return false;
+    }
   }
   if (type === 'integer') return /^(0|-?[1-9]\d*)$/.test(value) && Number.isSafeInteger(Number(value));
   if (type === 'boolean') return /^(true|false)$/.test(value);
