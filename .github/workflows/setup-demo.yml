@@ -17,3 +17,4 @@ jobs:
           node-version: 22
       # Uses only committed dummy fixtures, never repository secrets.
       - run: npm run test:demo
+      - run: npm run test:deployment

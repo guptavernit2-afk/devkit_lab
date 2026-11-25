@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "optional": [
+    "AUTH_TOKEN",
+    "AUTH_PASSWORD",
+    "SMTP_HOST"
+  ],
+  "types": {
+    "FEATURES": "json-object",
+    "EMAIL_ENABLED": "boolean"
+  },
+  "requireAny": [
+    [
+      "AUTH_TOKEN",
+      "AUTH_PASSWORD"
+    ]
+  ],
+  "exclusive": [
+    [
+      "AUTH_TOKEN",
+      "AUTH_PASSWORD"
+    ]
+  ],
+  "requiresWhenTrue": {
+    "EMAIL_ENABLED": [
+      "SMTP_HOST"
+    ]
+  },
+  "extras": "error"
+}
