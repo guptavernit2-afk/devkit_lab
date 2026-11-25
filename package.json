@@ -10,7 +10,8 @@
     "test": "node --test",
     "test:demo": "node scripts/verify-setup-demo.js",
     "test:service": "node scripts/verify-service-demo.js",
-    "test:worker": "node scripts/verify-worker-demo.js"
+    "test:worker": "node scripts/verify-worker-demo.js",
+    "test:deployment": "node --test test/deployment-setup.test.js"
   },
   "engines": { "node": ">=22" }
 }
