@@ -75,7 +75,8 @@ PATH_VALUE='literal\path'
 ```
 
 - Names must match `[A-Za-z_][A-Za-z0-9_]*`.
-- Spaces around names, `=`, and unquoted values are ignored.
+- Spaces around names, `=`, and unquoted values are ignored. Whitespace before
+  a quoted value is ignored consistently for single-line and multiline values.
 - `#` starts a comment outside quotes; quote values containing literal `#`.
 - Single-quoted values are literal. Double quotes support `\n`, `\r`, `\t`,
   `\"`, and `\\`; unknown backslash sequences are preserved.
