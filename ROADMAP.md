@@ -31,6 +31,8 @@ PR and commit counts are secondary to useful, reliable behavior.
 - Check companion-setting dependencies and mutually exclusive configuration choices.
 - Reject direct contradictions between project rules and production profiles.
 - Render value-free Markdown reports and verify combined rules in a worker setup demo.
+- Check subprojects from a shared root and validate templates before deployment values exist.
+- Exercise JSON object types, required alternatives, and feature flags in a notifications deployment demo.
 
 ## Next, in priority order
 
