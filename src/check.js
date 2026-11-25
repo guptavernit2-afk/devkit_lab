@@ -20,6 +20,7 @@ Use --format markdown for a shareable table; exit codes remain unchanged.
 Options: --root <dir> resolves relative input and policy paths under a project.
          --optional KEY1,KEY2 allows listed example keys to be absent.
          --config <path> loads policy rules from a JSON file; CLI rules override.
+         --template-only on|off checks the example and policy without an env input.
          --env - or --example - reads one settings input from standard input.
          --types KEY:TYPE validates boolean, port, http-url, integer, json, or json-object settings.
          --optional - or --types - clears the corresponding configured rules.
@@ -102,10 +103,16 @@ export function parseSettings(source) {
   return { settings, invalidLines };
 }
 
-export function inspectSettings(exampleText, envText, { optional = [], types = new Map(), allowed = new Map(), ranges = new Map(), lengths = new Map(), dependsOn = new Map(), requiresWhenTrue = new Map(), exclusive = [], requireAny = [], references = false, extras = false, profile = 'none' } = {}) {
+function appendDeclarationFindings(findings, role, parsed) {
+  for (const line of parsed.invalidLines) findings.push({ code: 'invalid', role, line });
+  for (const [key, entry] of parsed.settings) {
+    if (entry.lines.length > 1) findings.push({ code: 'duplicate', role, key, lines: entry.lines });
+  }
+}
+
+export function inspectSettings(exampleText, envText, { optional = [], types = new Map(), allowed = new Map(), ranges = new Map(), lengths = new Map(), dependsOn = new Map(), requiresWhenTrue = new Map(), exclusive = [], requireAny = [], references = false, extras = false, profile = 'none', templateOnly = false } = {}) {
   if (!['none', 'node-production'].includes(profile)) throw new CheckInputError('Profile must be none or node-production.');
   const example = parseSettings(exampleText);
-  const actual = parseSettings(envText);
   const optionalKeys = new Set(optional);
   if (!validKeyGroups(requireAny) || requireAny.some(group => group.some(key => !example.settings.has(key)))) {
     throw new CheckInputError('Required alternative groups need unique lists of at least two declared example keys.');
@@ -143,7 +150,6 @@ export function inspectSettings(exampleText, envText, { optional = [], types = n
       throw new CheckInputError('Conflicting policy rules: an allowed-value list has no value matching its type, numeric bounds, and length bounds. Align these rules.');
     }
   }
-  const findings = [];
   if (profile === 'node-production') {
     for (const [key, expected] of nodeProductionRules) {
       if ((types.has(key) && !matchesType(expected, types.get(key)))
@@ -154,6 +160,15 @@ export function inspectSettings(exampleText, envText, { optional = [], types = n
       }
     }
   }
+  const findings = [];
+  const required = example.settings.size - optionalKeys.size;
+  if (templateOnly) {
+    appendDeclarationFindings(findings, 'example', example);
+    if (!example.settings.size) findings.push({ code: 'no-requirements', role: 'example' });
+    return { required, findings };
+  }
+
+  const actual = parseSettings(envText);
   for (const keys of requireAny) {
     if (!keys.some(key => actual.settings.get(key)?.value.trim())) findings.push({ code: 'require-any', role: 'env', keys });
   }
@@ -177,14 +192,8 @@ export function inspectSettings(exampleText, envText, { optional = [], types = n
     }
   }
   const cycles = references ? cycleMembers(actual.settings) : new Set();
-  for (const [role, parsed] of [['example', example], ['env', actual]]) {
-    for (const line of parsed.invalidLines) {
-      findings.push({ code: 'invalid', role, line });
-    }
-    for (const [key, entry] of parsed.settings) {
-      if (entry.lines.length > 1) findings.push({ code: 'duplicate', role, key, lines: entry.lines });
-    }
-  }
+  appendDeclarationFindings(findings, 'example', example);
+  appendDeclarationFindings(findings, 'env', actual);
   if (example.settings.size === 0) findings.push({ code: 'no-requirements', role: 'example' });
   for (const key of example.settings.keys()) {
     if (!optionalKeys.has(key) && !actual.settings.has(key)) findings.push({ code: 'missing', role: 'env', key });
@@ -216,7 +225,7 @@ export function inspectSettings(exampleText, envText, { optional = [], types = n
       }
     }
   }
-  return { required: example.settings.size - optionalKeys.size, findings };
+  return { required, findings };
 }
 
 function readSettings(path, role) {
@@ -230,7 +239,7 @@ function readSettings(path, role) {
 
 export function checkCommand(args) {
   if (args.length === 1 && (args[0] === '--help' || args[0] === '-h')) return help;
-  const options = new Map([['--example', '.env.example'], ['--env', '.env'], ['--format', 'text'], ['--optional', ''], ['--types', ''], ['--references', 'ignore'], ['--extras', 'allow'], ['--config', ''], ['--root', ''], ['--profile', 'none'], ['--explain', 'off']]);
+  const options = new Map([['--example', '.env.example'], ['--env', '.env'], ['--format', 'text'], ['--optional', ''], ['--types', ''], ['--references', 'ignore'], ['--extras', 'allow'], ['--config', ''], ['--root', ''], ['--template-only', 'off'], ['--profile', 'none'], ['--explain', 'off']]);
   const seen = new Set();
   let allowed = new Map();
   let ranges = new Map();
@@ -283,8 +292,12 @@ export function checkCommand(args) {
   if (!['allow', 'error'].includes(options.get('--extras'))) throw new CheckInputError('Extras must be allow or error.');
   if (!['none', 'node-production'].includes(options.get('--profile'))) throw new CheckInputError('Profile must be none or node-production.');
   if (!['on', 'off'].includes(options.get('--explain'))) throw new CheckInputError('Explain must be on or off.');
+  const templateMode = options.get('--template-only');
+  if (!['on', 'off'].includes(templateMode)) throw new CheckInputError('Template-only must be on or off.');
+  const templateOnly = templateMode === 'on';
+  if (templateOnly && seen.has('--env')) throw new CheckInputError('Template-only mode does not accept --env.');
   if (options.get('--example') === '-' && options.get('--env') === '-') throw new CheckInputError('Only one settings input can use standard input.');
-  const report = inspectSettings(readSettings(inputPath('--example'), 'example'), readSettings(inputPath('--env'), 'env'), { optional, types, allowed, ranges, lengths, dependsOn, requiresWhenTrue, exclusive, requireAny, references: options.get('--references') === 'check', extras: options.get('--extras') === 'error', profile: options.get('--profile') });
+  const report = inspectSettings(readSettings(inputPath('--example'), 'example'), templateOnly ? undefined : readSettings(inputPath('--env'), 'env'), { templateOnly, optional, types, allowed, ranges, lengths, dependsOn, requiresWhenTrue, exclusive, requireAny, references: options.get('--references') === 'check', extras: options.get('--extras') === 'error', profile: options.get('--profile') });
   if (options.get('--explain') === 'on') report.findings = report.findings.map(finding => ({ ...finding, hint: findingHint(finding) }));
   if (options.get('--format') === 'markdown') return { output: markdownReport(report), exitCode: report.findings.length ? 1 : 0 };
   if (options.get('--format') === 'json') {
@@ -299,7 +312,7 @@ export function checkCommand(args) {
       exitCode: report.findings.length ? 1 : 0,
     };
   }
-  const output = ['devkit-lab — project setup check', ''];
+  const output = [templateOnly ? 'devkit-lab — settings template check' : 'devkit-lab — project setup check', ''];
   for (const finding of report.findings) {
     const { code, role, key, line, lines } = finding;
     if (code === 'invalid') output.push(`INVALID ${role}: line ${line} — expected a valid KEY=value declaration.`);
@@ -324,6 +337,7 @@ export function checkCommand(args) {
   }
   output.push(report.findings.length
     ? `\n${report.findings.length} issue(s) found. Setting values are hidden.`
-    : `PASS: ${report.required} required setting(s) present and non-empty; no duplicate or invalid declarations.`);
+    : templateOnly ? `PASS: settings template and policy are valid (${report.required} required setting(s) declared).`
+      : `PASS: ${report.required} required setting(s) present and non-empty; no duplicate or invalid declarations.`);
   return { output: output.join('\n'), exitCode: report.findings.length ? 1 : 0 };
 }
