@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { cycleMembers, inspectReferences } from './references.js';
 import { loadPolicy } from './policy.js';
 import { settingTypes, matchesType } from './types.js';
@@ -16,7 +17,8 @@ Report missing settings, empty values, and duplicate keys without printing value
 Example keys are required unless optional. Files are read locally and never changed.
 Output defaults to text; --format json emits a versioned report without values.
 Use --format markdown for a shareable table; exit codes remain unchanged.
-Options: --optional KEY1,KEY2 allows listed example keys to be absent.
+Options: --root <dir> resolves relative input and policy paths under a project.
+         --optional KEY1,KEY2 allows listed example keys to be absent.
          --config <path> loads policy rules from a JSON file; CLI rules override.
          --env - or --example - reads one settings input from standard input.
          --types KEY:TYPE validates boolean, port, http-url, integer, or json settings.
@@ -208,7 +210,7 @@ function readSettings(path, role) {
 
 export function checkCommand(args) {
   if (args.length === 1 && (args[0] === '--help' || args[0] === '-h')) return help;
-  const options = new Map([['--example', '.env.example'], ['--env', '.env'], ['--format', 'text'], ['--optional', ''], ['--types', ''], ['--references', 'ignore'], ['--extras', 'allow'], ['--config', ''], ['--profile', 'none'], ['--explain', 'off']]);
+  const options = new Map([['--example', '.env.example'], ['--env', '.env'], ['--format', 'text'], ['--optional', ''], ['--types', ''], ['--references', 'ignore'], ['--extras', 'allow'], ['--config', ''], ['--root', ''], ['--profile', 'none'], ['--explain', 'off']]);
   const seen = new Set();
   let allowed = new Map();
   let ranges = new Map();
@@ -224,8 +226,14 @@ export function checkCommand(args) {
     options.set(flag, value);
     seen.add(flag);
   }
+  const root = options.get('--root');
+  const inputPath = flag => {
+    const path = options.get(flag);
+    if (!root || (path === '-' && flag !== '--config')) return path;
+    return resolve(root, path);
+  };
   if (options.get('--config')) {
-    for (const [flag, value] of loadPolicy(options.get('--config'))) {
+    for (const [flag, value] of loadPolicy(inputPath('--config'))) {
       if (flag === '--allowed') allowed = value;
       else if (flag === '--ranges') ranges = value;
       else if (flag === '--lengths') lengths = value;
@@ -252,7 +260,7 @@ export function checkCommand(args) {
   if (!['none', 'node-production'].includes(options.get('--profile'))) throw new CheckInputError('Profile must be none or node-production.');
   if (!['on', 'off'].includes(options.get('--explain'))) throw new CheckInputError('Explain must be on or off.');
   if (options.get('--example') === '-' && options.get('--env') === '-') throw new CheckInputError('Only one settings input can use standard input.');
-  const report = inspectSettings(readSettings(options.get('--example'), 'example'), readSettings(options.get('--env'), 'env'), { optional, types, allowed, ranges, lengths, dependsOn, exclusive, references: options.get('--references') === 'check', extras: options.get('--extras') === 'error', profile: options.get('--profile') });
+  const report = inspectSettings(readSettings(inputPath('--example'), 'example'), readSettings(inputPath('--env'), 'env'), { optional, types, allowed, ranges, lengths, dependsOn, exclusive, references: options.get('--references') === 'check', extras: options.get('--extras') === 'error', profile: options.get('--profile') });
   if (options.get('--explain') === 'on') report.findings = report.findings.map(finding => ({ ...finding, hint: findingHint(finding) }));
   if (options.get('--format') === 'markdown') return { output: markdownReport(report), exitCode: report.findings.length ? 1 : 0 };
   if (options.get('--format') === 'json') {

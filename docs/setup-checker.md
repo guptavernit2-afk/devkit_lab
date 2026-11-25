@@ -44,7 +44,10 @@ node /path/to/devkit_lab/bin/devkit.js check
 
 Run from your app directory; default paths are relative to the current working
 directory. Alternatively, pass `--example <path>` and `--env <path>` explicitly.
-Quote paths containing spaces. Each option may appear once.
+Quote paths containing spaces. Each option may appear once. In a monorepo, run
+`devkit check --root packages/api --config policy.json` to resolve default and
+explicit relative paths under `packages/api`. Absolute paths and the stdin marker
+`-` keep their usual meanings.
 
 The report identifies:
 
@@ -209,7 +212,7 @@ fail with exit 2 without echoing file contents. Files must be UTF-8 (BOM accepte
 Only an explicitly supplied config is loaded; no parent-directory search occurs.
 CLI rules override the corresponding entire config rule regardless of argument
 order. For example, `--extras allow` overrides the file's extra-key restriction.
-Paths remain CLI options relative to the current working directory. Keep actual
+Paths remain CLI options relative to the working directory or explicit `--root`. Keep actual
 settings and credentials out of the policy; it contains names and rules only.
 
 ### Check a piped settings file
