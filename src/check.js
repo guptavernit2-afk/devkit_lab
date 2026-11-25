@@ -33,7 +33,7 @@ class CheckInputError extends Error {
 }
 
 function parseValue(source) {
-  const text = source.trim();
+  const text = source.trimEnd();
   const quote = text[0];
   if (quote === '`') return null;
   if (quote !== '"' && quote !== "'") {
@@ -66,11 +66,11 @@ export function parseSettings(source) {
     const startLine = index + 1;
     if (/^\s*(?:#[\s\S]*)?$/.test(line)) continue;
     const match = /^[ \t]*(?:export[ \t]+)?([A-Za-z_][A-Za-z0-9_]*)[ \t]*=([\s\S]*)$/.exec(line);
-    let raw = match?.[2];
-    if (raw && /^[ \t]*['"]/.test(raw)) {
-      const quote = raw.trimStart()[0];
+    let raw = match?.[2].trimStart();
+    if (raw?.[0] === "'" || raw?.[0] === '"') {
+      const quote = raw[0];
       const chunks = [raw];
-      let text = raw.trimStart();
+      let text = raw;
       let offset = 1;
       let closed = false;
       while (!closed) {
