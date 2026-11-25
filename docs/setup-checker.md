@@ -215,6 +215,17 @@ order. For example, `--extras allow` overrides the file's extra-key restriction.
 Paths remain CLI options relative to the working directory or explicit `--root`. Keep actual
 settings and credentials out of the policy; it contains names and rules only.
 
+### Validate a template in CI
+
+Run `devkit check --template-only on --config policy.json` to validate the
+example file and policy without an actual settings file. This detects invalid
+or duplicate declarations, an example with no settings, unknown policy keys,
+and policy contradictions. Blank placeholders are allowed. Exit codes and report
+formats follow the normal contract. The required count describes declarations
+in the example. Use `--example -` for a generated template. The mode accepts
+no `--env` argument. Run the standard check against actual settings before
+starting or deploying the app.
+
 ### Check a piped settings file
 
 Use `--env -` (or `--example -`) to read that input from stdin. For example,
