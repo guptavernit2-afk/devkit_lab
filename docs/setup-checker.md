@@ -400,6 +400,16 @@ absent. NODE_ENV counts as required in exclusive groups under node-production.
 Contradictions exit 2 with value-free guidance. Use compatible rules or explicitly
 select `--profile none`; this does not solve all cross-rule dependency conflicts.
 
+### Require an alternative
+
+Use `"requireAny": [["AUTH_TOKEN", "AUTH_PASSWORD"]]` to require at least one
+non-blank setting in each group. Mark members optional if the individual keys
+can be omitted. Pair the group with `exclusive` to require exactly one.
+Groups contain two or more unique declared keys and cannot repeat in a
+different order. Empty settings still receive ordinary empty findings.
+Reports use `require-any` and include only the member names. The rule is
+config-only and does not change the static required setting count.
+
 ### Markdown reports
 
 Use `--format markdown` for a human-readable table suitable for a CI artifact.
