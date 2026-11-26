@@ -290,7 +290,9 @@ Add `--explain on` to show a short `Fix:` line after each text finding. In JSON
 mode the same guidance appears as a `hint` field on each finding. Codes, counts,
 line numbers, schema version, and exit status stay unchanged. Default `off`
 preserves the original output shape. Hints contain fixed instructions and never
-include setting values, reference targets, or permitted policy choices. They
+include setting values, reference targets, or permitted policy choices. Syntax
+hints distinguish invalid declaration syntax, missing closing quotes, trailing
+text after quotes, and unsupported backtick quoting. Hints
 suggest manual changes; the checker does not edit files. Use finding codes for
 automation, since human-readable wording may improve over time.
 

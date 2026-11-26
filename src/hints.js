@@ -26,7 +26,15 @@ const typeHints = {
   'http-url': 'Use an absolute HTTP/HTTPS URL without whitespace, credentials, or interpolation.',
 };
 
-export function findingHint(finding) {
+const invalidHints = {
+  declaration: 'Use KEY=value. Start the name with an ASCII letter or underscore, and use only letters, digits, or underscores after that.',
+  'unclosed-quote': 'Close the quoted value with the matching quote. An open quote continues across physical lines.',
+  'trailing-text': 'After a quoted value, remove trailing text or begin a comment with #.',
+  backtick: 'Use single or double quotes for dotenv values. Backtick quoting is unsupported.',
+};
+
+export function findingHint(finding, reason) {
+  if (finding.code === 'invalid' && reason) return invalidHints[reason] ?? hints.invalid;
   return finding.code === 'type' ? typeHints[finding.expected] ?? 'Check the declared type rule.'
     : hints[finding.code] ?? 'Review the project policy and checker documentation.';
 }

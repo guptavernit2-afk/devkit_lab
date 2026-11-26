@@ -38,7 +38,7 @@ class CheckInputError extends Error {
 function parseValue(source) {
   const text = source.trimEnd();
   const quote = text[0];
-  if (quote === '`') return null;
+  if (quote === '`') return { error: 'backtick' };
   if (quote !== '"' && quote !== "'") {
     const value = text.split('#')[0].trim();
     return { value, referenceSource: value, literal: false };
@@ -47,7 +47,7 @@ function parseValue(source) {
   for (let i = 1; i < text.length; i++) {
     const char = text[i];
     if (char === quote) {
-      if (!/^[ \t]*(?:#[\s\S]*)?$/.test(text.slice(i + 1))) return null;
+      if (!/^[ \t]*(?:#[\s\S]*)?$/.test(text.slice(i + 1))) return { error: 'trailing-text' };
       return { value, referenceSource: text.slice(1, i), literal: quote === "'" };
     }
     if (quote === '"' && char === '\\' && i + 1 < text.length) {
@@ -57,12 +57,12 @@ function parseValue(source) {
       value += char;
     }
   }
-  return null;
+  return { error: 'unclosed-quote' };
 }
 
-export function parseSettings(source) {
+function parseDeclarations(source) {
   const settings = new Map();
-  const invalidLines = [];
+  const invalid = [];
   const lines = source.replace(/^\uFEFF/, '').split(/\r\n|\n|\r/);
   for (let index = 0; index < lines.length; index++) {
     const line = lines[index];
@@ -88,9 +88,9 @@ export function parseSettings(source) {
       }
       raw = chunks.join('\n');
     }
-    const parsed = match ? parseValue(raw) : null;
-    if (!match || parsed === null) {
-      invalidLines.push(startLine);
+    const parsed = match ? parseValue(raw) : { error: 'declaration' };
+    if (parsed.error) {
+      invalid.push({ line: startLine, reason: parsed.error });
       continue;
     }
     const key = match[1];
@@ -100,19 +100,28 @@ export function parseSettings(source) {
     declarationLines.push(startLine);
     settings.set(key, { value: parsed.value, ...referenceInfo, lines: declarationLines });
   }
-  return { settings, invalidLines };
+  return { settings, invalid };
 }
 
-function appendDeclarationFindings(findings, role, parsed) {
-  for (const line of parsed.invalidLines) findings.push({ code: 'invalid', role, line });
+export function parseSettings(source) {
+  const { settings, invalid } = parseDeclarations(source);
+  return { settings, invalidLines: invalid.map(issue => issue.line) };
+}
+
+function appendDeclarationFindings(findings, role, parsed, explain) {
+  for (const { line, reason } of parsed.invalid) {
+    const finding = { code: 'invalid', role, line };
+    if (explain) finding.hint = findingHint(finding, reason);
+    findings.push(finding);
+  }
   for (const [key, entry] of parsed.settings) {
     if (entry.lines.length > 1) findings.push({ code: 'duplicate', role, key, lines: entry.lines });
   }
 }
 
-export function inspectSettings(exampleText, envText, { optional = [], types = new Map(), allowed = new Map(), ranges = new Map(), lengths = new Map(), dependsOn = new Map(), requiresWhenTrue = new Map(), exclusive = [], requireAny = [], references = false, extras = false, profile = 'none', templateOnly = false } = {}) {
+export function inspectSettings(exampleText, envText, { optional = [], types = new Map(), allowed = new Map(), ranges = new Map(), lengths = new Map(), dependsOn = new Map(), requiresWhenTrue = new Map(), exclusive = [], requireAny = [], references = false, extras = false, profile = 'none', templateOnly = false, explain = false } = {}) {
   if (!['none', 'node-production'].includes(profile)) throw new CheckInputError('Profile must be none or node-production.');
-  const example = parseSettings(exampleText);
+  const example = parseDeclarations(exampleText);
   const optionalKeys = new Set(optional);
   if (!validKeyGroups(requireAny) || requireAny.some(group => group.some(key => !example.settings.has(key)))) {
     throw new CheckInputError('Required alternative groups need unique lists of at least two declared example keys.');
@@ -175,12 +184,12 @@ export function inspectSettings(exampleText, envText, { optional = [], types = n
   const findings = [];
   const required = example.settings.size - optionalKeys.size;
   if (templateOnly) {
-    appendDeclarationFindings(findings, 'example', example);
+    appendDeclarationFindings(findings, 'example', example, explain);
     if (!example.settings.size) findings.push({ code: 'no-requirements', role: 'example' });
     return { required, findings };
   }
 
-  const actual = parseSettings(envText);
+  const actual = parseDeclarations(envText);
   for (const keys of requireAny) {
     if (!keys.some(key => actual.settings.get(key)?.value.trim())) findings.push({ code: 'require-any', role: 'env', keys });
   }
@@ -204,8 +213,8 @@ export function inspectSettings(exampleText, envText, { optional = [], types = n
     }
   }
   const cycles = references ? cycleMembers(actual.settings) : new Set();
-  appendDeclarationFindings(findings, 'example', example);
-  appendDeclarationFindings(findings, 'env', actual);
+  appendDeclarationFindings(findings, 'example', example, explain);
+  appendDeclarationFindings(findings, 'env', actual, explain);
   if (example.settings.size === 0) findings.push({ code: 'no-requirements', role: 'example' });
   for (const key of example.settings.keys()) {
     if (!optionalKeys.has(key) && !actual.settings.has(key)) findings.push({ code: 'missing', role: 'env', key });
@@ -309,8 +318,9 @@ export function checkCommand(args) {
   const templateOnly = templateMode === 'on';
   if (templateOnly && seen.has('--env')) throw new CheckInputError('Template-only mode does not accept --env.');
   if (options.get('--example') === '-' && options.get('--env') === '-') throw new CheckInputError('Only one settings input can use standard input.');
-  const report = inspectSettings(readSettings(inputPath('--example'), 'example'), templateOnly ? undefined : readSettings(inputPath('--env'), 'env'), { templateOnly, optional, types, allowed, ranges, lengths, dependsOn, requiresWhenTrue, exclusive, requireAny, references: options.get('--references') === 'check', extras: options.get('--extras') === 'error', profile: options.get('--profile') });
-  if (options.get('--explain') === 'on') report.findings = report.findings.map(finding => ({ ...finding, hint: findingHint(finding) }));
+  const explain = options.get('--explain') === 'on';
+  const report = inspectSettings(readSettings(inputPath('--example'), 'example'), templateOnly ? undefined : readSettings(inputPath('--env'), 'env'), { templateOnly, explain, optional, types, allowed, ranges, lengths, dependsOn, requiresWhenTrue, exclusive, requireAny, references: options.get('--references') === 'check', extras: options.get('--extras') === 'error', profile: options.get('--profile') });
+  if (explain) report.findings = report.findings.map(finding => ({ ...finding, hint: finding.hint ?? findingHint(finding) }));
   if (options.get('--format') === 'markdown') return { output: markdownReport(report), exitCode: report.findings.length ? 1 : 0 };
   if (options.get('--format') === 'json') {
     return {
