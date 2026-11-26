@@ -151,7 +151,10 @@ export function inspectSettings(exampleText, envText, { optional = [], types = n
     }
   }
   if (profile === 'node-production') {
-    for (const [key, expected] of nodeProductionRules) {
+    for (const [key, expected, required] of nodeProductionRules) {
+      if (required && extras && !example.settings.has(key)) {
+        throw new CheckInputError(`Conflicting production policy: declare ${key} in the example when using node-production with extras error.`);
+      }
       if ((types.has(key) && !matchesType(expected, types.get(key)))
         || (allowed.has(key) && !allowed.get(key).includes(expected))
         || (ranges.has(key) && !withinBounds(Number(expected), ranges.get(key)))
