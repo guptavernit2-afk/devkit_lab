@@ -50,6 +50,26 @@ test('empty examples have a structured no-requirements finding', t => {
   assert.deepEqual(JSON.parse(result.stdout).findings, [{ code: 'no-requirements', role: 'example' }]);
 });
 
+test('file read and encoding failures point to different fixes without revealing file names', t => {
+  const invoke = fixture(t, 'A=', Buffer.from([0x41, 0x3d, 0xff]));
+  const invalidEncoding = invoke();
+  assert.equal(invalidEncoding.status, 2);
+  assert.equal(invalidEncoding.stdout, '');
+  assert.match(invalidEncoding.stderr, /env settings file must use valid UTF-8/);
+
+  for (const role of ['env', 'example']) {
+    const missing = invoke(['--format', 'json', '--' + role, 'dummy-private-file']);
+    assert.equal(missing.status, 2);
+    assert.equal(missing.stdout, '');
+    assert.ok(missing.stderr.includes('Check --' + role + ' and --root.'));
+    assert.doesNotMatch(missing.stderr, /dummy-private-file/);
+  }
+  const directory = invoke(['--format', 'json', '--env', '.']);
+  assert.equal(directory.status, 2);
+  assert.equal(directory.stdout, '');
+  assert.match(directory.stderr, /Choose a file and check its permissions/);
+});
+
 test('invalid formats and missing files use exit 2 with empty stdout and safe stderr', t => {
   const invoke = fixture(t, 'TOKEN=\n', 'TOKEN=private-value\n');
   for (const args of [['--format', 'xml'], ['--format'], ['--format', 'json', '--format', 'text'],
