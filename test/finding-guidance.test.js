@@ -30,6 +30,32 @@ test('explanations add actionable hints without changing finding codes or exit s
   assert.deepEqual(JSON.parse(run('--format', 'json', '--explain', 'on').output).findings, []);
 });
 
+test('syntax explanations distinguish malformed declarations without quoting their contents', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'devkit-syntax-hints-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const example = join(dir, '.env.example');
+  const env = join(dir, '.env');
+  writeFileSync(example, 'READY=\nprivate-example');
+  writeFileSync(env, [
+    'READY=true', 'private-malformed', 'BAD_QUOTE="dummy"private-tail',
+    'BAD_BACKTICK=\x60private-backtick\x60', 'OPEN="private-open', 'INNER=private-continuation',
+  ].join('\n'));
+  const run = (...args) => checkCommand(['--example', example, '--env', env, ...args]);
+  const original = run('--format', 'json');
+  const explained = run('--format', 'json', '--explain', 'on');
+  const findings = JSON.parse(explained.output).findings;
+  assert.deepEqual(findings.map(({ hint, ...finding }) => finding), JSON.parse(original.output).findings);
+  assert.deepEqual(findings.map(f => [f.role, f.line]), [['example', 2], ['env', 2], ['env', 3], ['env', 4], ['env', 5]]);
+  const guidance = [/KEY=value/, /KEY=value/, /trailing text/, /Backtick quoting/, /matching quote/];
+  findings.forEach((finding, index) => assert.match(finding.hint, guidance[index]));
+  for (const format of ['text', 'markdown', 'json']) {
+    const report = run('--format', format, '--explain', 'on');
+    assert.equal(report.exitCode, 1);
+    assert.doesNotMatch(report.output, /private-|INNER/);
+    assert.match(report.output, /matching quote/);
+  }
+});
+
 test('all checker finding categories have guidance independent of input values', () => {
   for (const code of ['invalid', 'duplicate', 'missing', 'empty', 'cycle', 'unsupported-reference', 'unresolved', 'unexpected', 'allowed', 'profile', 'no-requirements']) {
     const hint = findingHint({ code, key: 'private-key', value: 'private-value' });
