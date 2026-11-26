@@ -5,7 +5,7 @@ import { loadPolicy } from './policy.js';
 import { settingTypes, matchesType } from './types.js';
 import { validChoices } from './allowed.js';
 import { findingHint } from './hints.js';
-import { validBounds, withinBounds } from './bounds.js';
+import { integerLengthFits, validBounds, withinBounds } from './bounds.js';
 import { validDependencyTargets, validKeyGroups } from './relationships.js';
 import { nodeProductionRules } from './profiles.js';
 import { markdownReport } from './markdown-report.js';
@@ -139,6 +139,15 @@ export function inspectSettings(exampleText, envText, { optional = [], types = n
   for (const [key, type] of types) {
     if (!example.settings.has(key) || !settingTypes.includes(type)) {
       throw new CheckInputError(`Type rules require example keys and supported types: ${settingTypes.join(', ')}.`);
+    }
+  }
+  for (const [key, rule] of lengths) {
+    const type = types.get(key);
+    if (type !== 'integer' && type !== 'port') continue;
+    const [min, max] = type === 'port' ? [1, 65535] : [Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER];
+    const range = ranges.get(key);
+    if (!integerLengthFits(Math.max(min, range?.min ?? min), Math.min(max, range?.max ?? max), rule)) {
+      throw new CheckInputError('Conflicting policy rules: an integer or port interval cannot satisfy its text-length bounds.');
     }
   }
   for (const key of optionalKeys) {

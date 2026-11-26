@@ -380,7 +380,10 @@ nonnegative safe integers; either may be omitted, but not both. Missing/empty
 checks still apply even if min is zero. Absent optional keys are skipped.
 Failures use `length` with key and line, without values or observed lengths.
 Allowed lists must contain at least one choice satisfying all configured rules.
-Length is not a measure of credential strength. These rules are config-only.
+For `integer` and `port`, the type's permitted interval and any numeric bounds
+must allow at least one representation that fits the text length. A minus sign
+counts as one character. Contradictions fail with exit 2, even for absent optional
+keys. Length is not a measure of credential strength. These rules are config-only.
 
 ### Companion settings
 
