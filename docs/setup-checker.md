@@ -253,7 +253,9 @@ not inspect application code or guarantee deployment security. Default `none`
 preserves local development behavior; `--profile none` overrides a policy file.
 Failures use JSON code `profile`, with the owning key, profile name, and line
 when present. Existing empty/missing/type checks may also report the same key.
-Declare `NODE_ENV` in the example when combining with `--extras error`.
+When combining `node-production` with `--extras error`, the example must
+include `NODE_ENV`. If it is absent, both normal checks and template preflight
+exit with code 2 because no actual file can satisfy both rules.
 
 ### HTTP endpoint rules
 
