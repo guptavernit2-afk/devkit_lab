@@ -35,5 +35,6 @@ test('ambiguous streams and malformed UTF-8 return input errors without leaking 
     assert.equal(result.status, 2, result.stderr);
     assert.equal(result.stdout, '');
     assert.doesNotMatch(result.stderr, /secret/);
+    if (Buffer.isBuffer(input)) assert.match(result.stderr, /standard input must use valid UTF-8/);
   }
 });

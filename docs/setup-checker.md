@@ -171,7 +171,9 @@ codes as described above. Consumers should tolerate additive codes and fields.
 `schemaVersion` allows consumers to check report compatibility.
 
 Exit codes are unchanged in JSON mode. On argument or file errors (exit 2),
-stdout is empty and stderr contains a readable error, not a JSON report. Check
+stdout is empty and stderr contains a readable error, not a JSON report. Settings
+input errors distinguish a missing file, a read failure, and invalid UTF-8. The
+message identifies the example or actual input without exposing its path or bytes. Check
 the exit code before attempting to parse stdout. Help remains readable text.
 
 | Code | Meaning |
