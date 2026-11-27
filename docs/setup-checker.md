@@ -291,12 +291,18 @@ Use these lists for non-secret configuration enums, not credential validation.
 Add `--explain on` to show a short `Fix:` line after each text finding. In JSON
 mode the same guidance appears as a `hint` field on each finding. Codes, counts,
 line numbers, schema version, and exit status stay unchanged. Default `off`
-preserves the original output shape. Hints contain fixed instructions and never
-include setting values, reference targets, or permitted policy choices. Syntax
-hints distinguish invalid declaration syntax, missing closing quotes, trailing
-text after quotes, and unsupported backtick quoting. Hints
-suggest manual changes; the checker does not edit files. Use finding codes for
-automation, since human-readable wording may improve over time.
+preserves the original output shape. Hints omit setting values, reference
+targets, and permitted policy choices. Syntax hints distinguish malformed
+declarations, missing closing quotes, trailing text, and backtick quoting.
+
+With `--extras error`, if exactly one missing required key and one unexpected
+key differ only in capitalization, both hints connect those findings. For
+example, if the template requires `API_PORT` and the actual file has
+`api_port`, the missing-key hint gives the line for `api_port`. Ambiguous
+matches keep their general hints. Names still compare case-sensitively.
+
+Hints suggest manual changes. The checker does not edit files. Use finding codes
+for automation, since human-readable wording may improve over time.
 
 Reference escapes are interpreted from the original value before double-quoted
 backslash decoding. An odd number of backslashes immediately before `$` escapes

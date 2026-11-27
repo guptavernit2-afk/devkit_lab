@@ -4,7 +4,7 @@ import { cycleMembers, inspectReferences } from './references.js';
 import { loadPolicy } from './policy.js';
 import { settingTypes, matchesType } from './types.js';
 import { validChoices } from './allowed.js';
-import { findingHint } from './hints.js';
+import { explainFindings, findingHint } from './hints.js';
 import { integerLengthFits, validBounds, withinBounds } from './bounds.js';
 import { validDependencyTargets, validKeyGroups } from './relationships.js';
 import { nodeProductionRules } from './profiles.js';
@@ -336,7 +336,7 @@ export function checkCommand(args) {
   if (options.get('--example') === '-' && options.get('--env') === '-') throw new CheckInputError('Only one settings input can use standard input.');
   const explain = options.get('--explain') === 'on';
   const report = inspectSettings(readSettings(inputPath('--example'), 'example'), templateOnly ? undefined : readSettings(inputPath('--env'), 'env'), { templateOnly, explain, optional, types, allowed, ranges, lengths, dependsOn, requiresWhenTrue, exclusive, requireAny, references: options.get('--references') === 'check', extras: options.get('--extras') === 'error', profile: options.get('--profile') });
-  if (explain) report.findings = report.findings.map(finding => ({ ...finding, hint: finding.hint ?? findingHint(finding) }));
+  if (explain) report.findings = explainFindings(report.findings);
   if (options.get('--format') === 'markdown') return { output: markdownReport(report), exitCode: report.findings.length ? 1 : 0 };
   if (options.get('--format') === 'json') {
     return {
