@@ -33,6 +33,27 @@ const invalidHints = {
   backtick: 'Use single or double quotes for dotenv values. Backtick quoting is unsupported.',
 };
 
+export function explainFindings(findings) {
+  const groups = new Map();
+  for (const finding of findings) {
+    if (finding.code !== 'missing' && finding.code !== 'unexpected') continue;
+    const folded = finding.key.toLowerCase();
+    if (!groups.has(folded)) groups.set(folded, { missing: [], unexpected: [] });
+    groups.get(folded)[finding.code].push(finding);
+  }
+
+  const caseHints = new Map();
+  for (const { missing, unexpected } of groups.values()) {
+    if (missing.length !== 1 || unexpected.length !== 1) continue;
+    const [expected] = missing;
+    const [actual] = unexpected;
+    caseHints.set(expected, `${actual.key} on env line ${actual.line} differs only in capitalization. If it is the intended setting, call it ${expected.key}.`);
+    caseHints.set(actual, `If this setting is intended to supply ${expected.key}, match the capitalization in the example.`);
+  }
+
+  return findings.map(finding => ({ ...finding, hint: finding.hint ?? caseHints.get(finding) ?? findingHint(finding) }));
+}
+
 export function findingHint(finding, reason) {
   if (finding.code === 'invalid' && reason) return invalidHints[reason] ?? hints.invalid;
   return finding.code === 'type' ? typeHints[finding.expected] ?? 'Check the declared type rule.'
