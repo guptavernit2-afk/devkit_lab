@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { settingTypes } from './types.js';
 import { validChoices } from './allowed.js';
 import { validBounds } from './bounds.js';
-import { validDependencyTargets, validKeyGroups } from './relationships.js';
+import { validDependencyTargets, validKeyGroups, validKeyList } from './relationships.js';
 
 const name = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -17,7 +17,8 @@ export function loadPolicy(path) {
     stage = 'json';
     const policy = JSON.parse(text);
     stage = 'schema';
-    if (!object(policy) || policy.schemaVersion !== 1 || Object.keys(policy).some(key => !['schemaVersion', 'optional', 'types', 'references', 'extras', 'profile', 'allowed', 'ranges', 'lengths', 'dependsOn', 'exclusive', 'requireAny', 'requiresWhenTrue'].includes(key))) throw new Error();
+    if (!object(policy) || policy.schemaVersion !== 1 || Object.keys(policy).some(key => !['schemaVersion', 'optional', 'types', 'references', 'extras', 'profile', 'allowed', 'ranges', 'lengths', 'dependsOn', 'exclusive', 'requireAny', 'requiresWhenTrue', 'allowEmpty'].includes(key))) throw new Error();
+    if (policy.allowEmpty !== undefined && !validKeyList(policy.allowEmpty, 0)) throw new Error();
     if (policy.exclusive !== undefined && !validKeyGroups(policy.exclusive)) throw new Error();
     if (policy.requireAny !== undefined && !validKeyGroups(policy.requireAny)) throw new Error();
     for (const rules of [policy.dependsOn, policy.requiresWhenTrue]) {
@@ -32,6 +33,7 @@ export function loadPolicy(path) {
     if (policy.extras !== undefined && !['allow', 'error'].includes(policy.extras)) throw new Error();
     if (policy.profile !== undefined && !['none', 'node-production'].includes(policy.profile)) throw new Error();
     const options = new Map();
+    if (policy.allowEmpty !== undefined) options.set('--allowEmpty', policy.allowEmpty);
     if (policy.requireAny !== undefined) options.set('--requireAny', policy.requireAny);
     if (policy.exclusive !== undefined) options.set('--exclusive', policy.exclusive);
     if (policy.dependsOn !== undefined) options.set('--dependsOn', new Map(Object.entries(policy.dependsOn)));

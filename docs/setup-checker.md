@@ -54,7 +54,8 @@ The report identifies:
 - **MISSING:** a key in the example is absent from the actual file.
 - **EMPTY:** an actual value is blank or whitespace-only, including `KEY=`,
   `KEY=""`, and `KEY='  '`. `0` and `false` are non-empty. Extra keys are allowed,
-  but an extra key with an empty value is still flagged.
+  but an extra key with an empty value is still flagged. A policy can permit
+  empty values for selected declared keys as described below.
 - **DUPLICATE:** a name appears more than once in either file, even if its values
   match. All declaration line numbers are shown. The last valid declaration
   determines the value checked for emptiness; the duplicate still fails.
@@ -193,6 +194,20 @@ such as `${NAME:-default}`, and malformed braced references produce
 `unsupported-reference`. Only the owning key and line are reported. Single-quote
 literal text or escape a dollar to opt out; ordinary dollar amounts remain literal.
 The checker never runs shell expressions or evaluates fallback values.
+
+### Permit intentional blank settings
+
+Add `"allowEmpty": ["CORS_ALLOWED_ORIGINS"]` to policy JSON when your app treats
+a blank value as a valid choice. Each name must be declared in the example.
+The key is still required unless it is also listed in `optional`. An empty or
+whitespace-only value skips the ordinary empty finding and the value rules,
+while a nonblank value still follows all configured type and value rules.
+
+References, active companion rules, alternative groups, and deployment profiles
+still apply. A blank companion permitted by `allowEmpty` reports its own line
+when an active dependency requires a nonblank value. Duplicate declarations
+still fail. Use the option only for settings whose blank behavior is documented
+by your project.
 
 ### Save project rules in a policy file
 
