@@ -39,6 +39,11 @@ subdirectory, update the script path too. This is a CLI example, not a published
 GitHub Action or npm package. Do not enable continue-on-error for a deployment
 gate: exit 1 means findings and exit 2 means an invalid check. Both must block it.
 
+For pull requests without actual settings, use `--template-only on` to validate
+the example and policy. JSON reports from this mode include `"scope": "template"`.
+If you consume reports as a deployment gate, accept a passing full setup check
+and reject template scope even when its status is `pass`.
+
 Provide candidate files through your existing trusted deployment setup. Do not
 commit real `.env` files, echo their contents into logs, or pass secrets in command
 arguments. Do not expose deployment secrets to untrusted pull requests; use

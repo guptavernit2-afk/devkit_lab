@@ -240,8 +240,11 @@ Run `devkit check --template-only on --config policy.json` to validate the
 example file and policy without an actual settings file. This detects invalid
 or duplicate declarations, an example with no settings, unknown policy keys,
 and policy contradictions. Blank placeholders are allowed. Exit codes and report
-formats follow the normal contract. The required count describes declarations
-in the example. Use `--example -` for a generated template. The mode accepts
+formats follow the normal contract. Template-only JSON includes
+`"scope": "template"` on both pass and fail. In Markdown, the heading is
+“Settings template check.” Both identify a check of the example declarations,
+with no actual settings checked. The required count describes declarations in
+the example. Use `--example -` for a generated template. The mode accepts
 no `--env` argument. Run the standard check against actual settings before
 starting or deploying the app.
 
