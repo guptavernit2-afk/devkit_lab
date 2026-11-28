@@ -7,6 +7,23 @@ import { validDependencyTargets, validKeyGroups } from './relationships.js';
 const name = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 
+// Run after JSON.parse, so a string followed by a colon is always an object key.
+function hasDuplicateKeys(source) {
+  const tokens = /("(?:[^"\\]|\\.)*")([ \t\r\n]*:)?|[{}]/g;
+  const objects = [];
+  for (const [token, quoted, colon] of source.matchAll(tokens)) {
+    if (token === '{') objects.push(new Set());
+    else if (token === '}') objects.pop();
+    else if (colon) {
+      const keys = objects.at(-1);
+      const key = JSON.parse(quoted);
+      if (keys.has(key)) return true;
+      keys.add(key);
+    }
+  }
+  return false;
+}
+
 // Only policy rules belong here: paths and file contents stay outside the config.
 export function loadPolicy(path) {
   let stage = 'read';
@@ -16,6 +33,8 @@ export function loadPolicy(path) {
     const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
     stage = 'json';
     const policy = JSON.parse(text);
+    stage = 'duplicates';
+    if (hasDuplicateKeys(text)) throw new Error();
     stage = 'schema';
     if (!object(policy) || policy.schemaVersion !== 1 || Object.keys(policy).some(key => !['schemaVersion', 'optional', 'types', 'references', 'extras', 'profile', 'allowed', 'ranges', 'lengths', 'dependsOn', 'exclusive', 'requireAny', 'requiresWhenTrue'].includes(key))) throw new Error();
     if (policy.exclusive !== undefined && !validKeyGroups(policy.exclusive)) throw new Error();
@@ -48,6 +67,7 @@ export function loadPolicy(path) {
       read: 'Cannot read policy file. Check the path and permissions.',
       encoding: 'Policy file must use valid UTF-8 encoding.',
       json: 'Policy file must contain valid JSON. Check commas, quotes, and brackets.',
+      duplicates: 'Policy file contains duplicate JSON keys. Keep one occurrence of each key per object.',
       schema: 'Policy schema is invalid. Use schemaVersion 1, supported rule fields, and valid rule shapes from the checker guide.',
     };
     const error = new Error(messages[stage]);

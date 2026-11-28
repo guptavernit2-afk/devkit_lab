@@ -211,6 +211,8 @@ Run `devkit check --config devkit-policy.json` with this versioned JSON file:
 All fields except `schemaVersion` are optional. Optional/type names must exist in
 `.env.example`. Unknown fields, invalid types, malformed JSON, or unreadable files
 fail with exit 2 without echoing file contents. Files must be UTF-8 (BOM accepted).
+Duplicate JSON property names are rejected at any object level, including rule
+maps and bounds. Escaped spellings of the same property count as duplicates.
 Only an explicitly supplied config is loaded; no parent-directory search occurs.
 CLI rules override the corresponding entire config rule regardless of argument
 order. For example, `--extras allow` overrides the file's extra-key restriction.
