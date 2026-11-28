@@ -337,11 +337,12 @@ export function checkCommand(args) {
   const explain = options.get('--explain') === 'on';
   const report = inspectSettings(readSettings(inputPath('--example'), 'example'), templateOnly ? undefined : readSettings(inputPath('--env'), 'env'), { templateOnly, explain, optional, types, allowed, ranges, lengths, dependsOn, requiresWhenTrue, exclusive, requireAny, references: options.get('--references') === 'check', extras: options.get('--extras') === 'error', profile: options.get('--profile') });
   if (explain) report.findings = explainFindings(report.findings);
-  if (options.get('--format') === 'markdown') return { output: markdownReport(report), exitCode: report.findings.length ? 1 : 0 };
+  if (options.get('--format') === 'markdown') return { output: markdownReport(report, templateOnly), exitCode: report.findings.length ? 1 : 0 };
   if (options.get('--format') === 'json') {
     return {
       output: JSON.stringify({
         schemaVersion: 1,
+        ...(templateOnly ? { scope: 'template' } : {}),
         status: report.findings.length ? 'fail' : 'pass',
         required: report.required,
         issueCount: report.findings.length,

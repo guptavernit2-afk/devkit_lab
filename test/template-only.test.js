@@ -21,7 +21,11 @@ test('template checks validate placeholders and policy with no actual env file',
 
   const clean = run(...mode, '--format', 'json');
   assert.equal(clean.status, 0, clean.stderr);
-  assert.deepEqual(JSON.parse(clean.stdout), { schemaVersion: 1, status: 'pass', required: 1, issueCount: 0, findings: [] });
+  assert.deepEqual(JSON.parse(clean.stdout), { schemaVersion: 1, scope: 'template', status: 'pass', required: 1, issueCount: 0, findings: [] });
+  const markdown = run(...mode, '--format', 'markdown');
+  assert.equal(markdown.status, 0, markdown.stderr);
+  assert.match(markdown.stdout, /^# Settings template check/);
+  assert.ok(markdown.stdout.includes('**Required settings declared:** 1'));
   assert.match(run(...mode).stdout, /settings template and policy are valid/);
   assert.equal(run().status, 2);
   assert.equal(run(...mode, '--env', '-').status, 2);
@@ -32,7 +36,10 @@ test('template checks validate placeholders and policy with no actual env file',
   const broken = run(...mode, '--format', 'json');
   assert.equal(broken.status, 1, broken.stderr);
   assert.doesNotMatch(broken.stdout, /invalid-dummy-text/);
-  assert.deepEqual(JSON.parse(broken.stdout).findings, [
+  const brokenReport = JSON.parse(broken.stdout);
+  assert.equal(brokenReport.scope, 'template');
+  assert.equal(brokenReport.status, 'fail');
+  assert.deepEqual(brokenReport.findings, [
     { code: 'invalid', role: 'example', line: 2 },
     { code: 'duplicate', role: 'example', key: 'PORT', lines: [1, 3] },
   ]);

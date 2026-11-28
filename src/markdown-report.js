@@ -3,9 +3,11 @@ function cell(value) {
     .replace(/[\\|`*_[\]]/g, '\\$&').replace(/\r\n|\r|\n/g, ' ');
 }
 
-export function markdownReport(report) {
-  const lines = ['# Project setup check', '', `**Status:** ${report.findings.length ? 'FAIL' : 'PASS'}`,
-    `**Required settings:** ${report.required}`, `**Issues:** ${report.findings.length}`, ''];
+export function markdownReport(report, templateOnly = false) {
+  const heading = templateOnly ? '# Settings template check' : '# Project setup check';
+  const requiredLabel = templateOnly ? 'Required settings declared' : 'Required settings';
+  const lines = [heading, '', `**Status:** ${report.findings.length ? 'FAIL' : 'PASS'}`,
+    `**${requiredLabel}:** ${report.required}`, `**Issues:** ${report.findings.length}`, ''];
   if (!report.findings.length) return [...lines, 'No findings.'].join('\n');
   lines.push('| Issue | Settings | File | Lines | Guidance |', '| --- | --- | --- | --- | --- |');
   for (const finding of report.findings) {
