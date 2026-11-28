@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { jsonCommand } from '../src/json.js';
 import { urlCommand } from '../src/url.js';
@@ -30,7 +31,17 @@ export function run(args) {
   return entry.run(rest);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+function isMainModule() {
+  if (!process.argv[1]) return false;
+  try {
+    // npm links the executable through a symlink on Unix.
+    return import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
+  } catch {
+    return false;
+  }
+}
+
+if (isMainModule()) {
   try {
     const result = run(process.argv.slice(2));
     const { output, exitCode = 0 } = typeof result === 'string' ? { output: result } : result;
