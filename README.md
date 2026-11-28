@@ -21,6 +21,12 @@ You can also run `node bin/devkit.js` directly. Optionally run `npm link` to
 make the `devkit` command available locally. No package installation is required
 to run or test the tools.
 
+To install from a local tarball, run `npm pack` in this checkout. In your other
+project, run `npm install --save-dev --offline "/path/to/devkit-lab-0.1.0.tgz"`,
+using the filename printed by `npm pack`. Add `"check:setup": "devkit check"`
+to that project's npm scripts and run `npm run check:setup`. The tarball contains
+the CLI and its guide. Use this source checkout for the examples and tests.
+
 ## Try the setup checker
 
 This included demo has three deliberate mistakes:
