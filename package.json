@@ -5,13 +5,15 @@
   "description": "A local project setup checker that catches missing, empty, and duplicate settings.",
   "type": "module",
   "bin": { "devkit": "./bin/devkit.js" },
+  "files": ["bin/devkit.js", "src/*.js", "docs/*.md"],
   "scripts": {
     "start": "node bin/devkit.js",
     "test": "node --test",
     "test:demo": "node scripts/verify-setup-demo.js",
     "test:service": "node scripts/verify-service-demo.js",
     "test:worker": "node scripts/verify-worker-demo.js",
-    "test:deployment": "node --test test/deployment-setup.test.js"
+    "test:deployment": "node --test test/deployment-setup.test.js",
+    "test:package": "node scripts/verify-package.js"
   },
   "engines": { "node": ">=22" }
 }
