@@ -50,7 +50,7 @@ function parseValue(source) {
   for (let i = 1; i < text.length; i++) {
     const char = text[i];
     if (char === quote) {
-      if (!/^[ \t]*(?:#[\s\S]*)?$/.test(text.slice(i + 1))) return { error: 'trailing-text' };
+      if (!/^\s*(?:#[\s\S]*)?$/.test(text.slice(i + 1))) return { error: 'trailing-text' };
       return { value, referenceSource: text.slice(1, i), literal: quote === "'" };
     }
     if (quote === '"' && char === '\\' && i + 1 < text.length) {

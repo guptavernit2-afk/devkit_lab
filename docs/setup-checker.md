@@ -82,6 +82,7 @@ PATH_VALUE='literal\path'
 - Spaces around names, `=`, and unquoted values are ignored. Whitespace before
   a quoted value is ignored consistently for single-line and multiline values.
 - `#` starts a comment outside quotes; quote values containing literal `#`.
+  Whitespace before a comment after the closing quote is ignored.
 - Single-quoted values are literal. Double quotes support `\n`, `\r`, `\t`,
   `\"`, and `\\`; unknown backslash sequences are preserved.
 - UTF-8 with one leading BOM and Windows or Unix line endings is accepted.
