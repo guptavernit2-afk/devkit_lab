@@ -508,6 +508,11 @@ different order. Empty settings still receive ordinary empty findings.
 Reports use `require-any` and include only the member names. The rule is
 config-only and does not change the static required setting count.
 
+An alternative group must have at least one member that can be nonblank. If
+other keys that must be populated occupy exclusive groups and thereby block
+every alternative, the checker returns exit 2. This check covers direct
+contradictions and does not solve every interaction between conditional rules.
+
 ### Markdown reports
 
 Use `--format markdown` for a human-readable table suitable for a CI artifact.

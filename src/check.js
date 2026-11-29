@@ -141,8 +141,18 @@ export function inspectSettings(exampleText, envText, { optional = [], allowEmpt
     if (profileRule?.[2]) return true;
     return !optionalKeys.has(key) && (!emptyAllowed.has(key) || Boolean(profileRule));
   };
-  if (!validKeyGroups(exclusive) || exclusive.some(group => group.some(key => !example.settings.has(key)) || group.filter(mustBePopulated).length > 1)) {
-    throw new CheckInputError('Exclusive groups require unique lists of at least two declared keys with at most one key that must be nonblank.');
+  const invalidExclusive = () => new CheckInputError('Exclusive groups require unique lists of at least two declared keys with at most one key that must be nonblank.');
+  if (!validKeyGroups(exclusive)) throw invalidExclusive();
+  const blockedAlternatives = new Set();
+  for (const group of exclusive) {
+    const mandatory = group.filter(mustBePopulated);
+    if (mandatory.length > 1 || group.some(key => !example.settings.has(key))) throw invalidExclusive();
+    if (mandatory.length === 1) {
+      for (const key of group) if (key !== mandatory[0]) blockedAlternatives.add(key);
+    }
+  }
+  if (requireAny.some(group => group.every(key => blockedAlternatives.has(key)))) {
+    throw new CheckInputError('Conflicting policy rules: exclusive groups block every member of a required alternative group.');
   }
   for (const [key, keys] of dependsOn) {
     if (!example.settings.has(key) || !validDependencyTargets(key, keys) || keys.some(target => !example.settings.has(target))) throw new CheckInputError('Dependency rules require distinct declared example keys and non-empty unique key lists.');
