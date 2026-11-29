@@ -26,6 +26,10 @@ test('browser checks analyze overlays and return no settings values', () => {
   const report = checkBrowserInput(input);
   assert.equal(report.required, 2);
   assert.equal(report.findings.length, 2);
+  const blank = report.findings.find(finding => finding.code === 'empty');
+  assert.deepEqual([blank.role, blank.key, blank.line], ['overlay', 'HOST', 2]);
+  const duplicate = checkBrowserInput({ example: 'X=', actual: 'X=one\nX=two' }).findings[0];
+  assert.deepEqual([duplicate.code, duplicate.lines], ['duplicate', [1, 2]]);
   assert.ok(report.findings.some(finding => /EMPTY overlay: HOST/.test(finding.message)));
   assert.ok(report.findings.some(finding => /UNEXPECTED overlay: api_port/.test(finding.message)));
   assert.doesNotMatch(JSON.stringify(report), /dummy-value|3000|4000/);

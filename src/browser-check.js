@@ -13,6 +13,7 @@ export function checkBrowserInput({ example, actual, overlay, strict, references
     explain: true,
   });
   const findings = explainFindings(report.findings).map(finding => ({
+    code: finding.code, role: finding.role, key: finding.key, line: finding.line, lines: finding.lines,
     message: findingMessage(finding), hint: finding.hint,
   }));
   return { required: report.required, findings };
