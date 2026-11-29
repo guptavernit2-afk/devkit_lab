@@ -225,7 +225,12 @@ export function inspectSettings(exampleText, envText, { optional = [], allowEmpt
     const entry = actual.get(target);
     // Ordinary missing/empty findings cover keys without a relevant exemption.
     if (entry ? emptyAllowed.has(target) && !entry.value.trim() : optionalKeys.has(target)) {
-      findings.push({ code, role: roleFor(target), key: target, requiredBy, ...(entry ? { line: entry.lines.at(-1) } : {}) });
+      const triggerLocation = overlay ? { role: roleFor(requiredBy), line: actual.get(requiredBy).lines.at(-1) } : undefined;
+      findings.push({
+        code, role: roleFor(target), key: target, requiredBy,
+        ...(entry ? { line: entry.lines.at(-1) } : {}),
+        ...(triggerLocation ? { triggerLocation } : {}),
+      });
     }
   };
   for (const [key, keys] of dependsOn) {
@@ -392,6 +397,7 @@ export function checkCommand(args) {
       output: JSON.stringify({
         schemaVersion: 1,
         ...(templateOnly ? { scope: 'template' } : {}),
+        ...(overlayText !== undefined ? { layers: ['env', 'overlay'] } : {}),
         status: report.findings.length ? 'fail' : 'pass',
         required: report.required,
         issueCount: report.findings.length,

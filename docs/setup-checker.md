@@ -271,7 +271,10 @@ including declarations whose value is overridden.
 
 Reports identify the source of value findings as `env` or `overlay`, with line
 numbers local to that file. Exclusive-group findings include a `locations`
-array in JSON in addition to the existing line list. Relationship and reference
+array in JSON in addition to the existing line list. Overlay JSON reports
+include `"layers": ["env", "overlay"]` even when clean. Dependency findings
+identify the trigger declaration with `triggerLocation` (role and line), even
+when the required companion is missing. Relationship and reference
 checks use the effective set of keys, without expanding values. Paths and values
 are omitted from reports. `--root` applies to the overlay path as well.
 Template-only mode does not accept an overlay.
