@@ -1,6 +1,15 @@
 import { inspectSettings } from './settings.js';
-import { explainFindings } from './hints.js';
+import { explainFindings, findingHint } from './hints.js';
 import { findingMessage } from './finding-message.js';
+
+function browserHint(finding) {
+  if (finding.code === 'missing' && finding.hint === findingHint(finding)) {
+    return 'Add ' + finding.key + ' to the settings or override file.';
+  }
+  if (finding.code === 'empty') return 'Give ' + finding.key + ' a non-blank value on this line.';
+  if (finding.code === 'duplicate') return 'Keep one declaration of ' + finding.key + ' in this file.';
+  return finding.hint;
+}
 
 export function checkBrowserInput({ example, actual, overlay, strict, references }) {
   if (typeof example !== 'string' || typeof actual !== 'string') {
@@ -14,7 +23,7 @@ export function checkBrowserInput({ example, actual, overlay, strict, references
   });
   const findings = explainFindings(report.findings).map(finding => ({
     code: finding.code, role: finding.role, key: finding.key, line: finding.line, lines: finding.lines,
-    message: findingMessage(finding), hint: finding.hint,
+    message: findingMessage(finding), hint: browserHint(finding),
   }));
   return { required: report.required, findings };
 }

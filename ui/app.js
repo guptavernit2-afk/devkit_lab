@@ -42,7 +42,6 @@ async function readFile(id, label) {
 
 function summary(state, title, detail) {
   byId('summary').dataset.state = state;
-  byId('status-icon').textContent = { idle: '·', busy: '…', findings: '!', error: '!', pass: '✓' }[state];
   status.textContent = title;
   byId('detail').textContent = detail;
 }
@@ -54,26 +53,85 @@ function clearFindings() {
   more.hidden = true;
 }
 
+const inputByRole = { example: 'example', env: 'actual', overlay: 'overlay' };
+const sampleNames = { example: '.env.example', env: '.env' };
+
+function sampleLocation(finding, lines) {
+  const target = finding.code === 'missing'
+    ? [...byId('sample-template').children].find(row => row.dataset.key === finding.key)
+    : byId((finding.role === 'example' ? 'template-' : 'settings-') + lines[0]);
+  if (!target) return;
+  const link = document.createElement('a');
+  link.href = '#' + target.id;
+  link.textContent = finding.code === 'missing' ? 'Template line ' + target.dataset.line : formatLines(lines);
+  link.addEventListener('click', () => {
+    for (const row of sample.querySelectorAll('.marked')) row.classList.remove('marked');
+    const group = finding.code === 'missing' ? [target] : lines.map(line =>
+      byId((finding.role === 'example' ? 'template-' : 'settings-') + line));
+    for (const row of group) row.classList.add('marked');
+    target.focus();
+  });
+  return link;
+}
+
+function formatLines(lines) {
+  return (lines.length === 1 ? 'line ' : 'lines ') + lines.join(', ');
+}
+
+function appendSource(item, finding) {
+  const meta = document.createElement('div');
+  meta.className = 'finding-meta';
+  const role = document.createElement('span');
+  role.className = 'file-role';
+  role.textContent = roleLabels[finding.role];
+  const name = document.createElement('span');
+  name.className = 'file-name';
+  const isExample = byId('demo').checked;
+  name.textContent = isExample ? sampleNames[finding.role] : byId(inputByRole[finding.role]).files[0].name;
+  meta.append(role, name);
+  item.append(meta);
+  const lines = finding.lines ?? (finding.line ? [finding.line] : []);
+  if (isExample) {
+    const jump = sampleLocation(finding, lines);
+    if (jump) meta.append(jump);
+  } else if (lines.length) {
+    const location = document.createElement('span');
+    location.className = 'line-range';
+    location.textContent = formatLines(lines.slice(0, 4)) + (lines.length > 4 ? '…' : '');
+    meta.append(location);
+    if (lines.length > 4) {
+      const details = document.createElement('details');
+      details.className = 'line-list';
+      const label = document.createElement('summary');
+      label.textContent = 'All ' + lines.length.toLocaleString('en-US') + ' line numbers';
+      const list = document.createElement('div');
+      details.addEventListener('toggle', () => {
+        if (details.open && !list.hasChildNodes()) list.textContent = lines.join(', ');
+      });
+      details.append(label, list);
+      item.append(details);
+    }
+  }
+}
+
 function appendFindings(moveFocus = false) {
   const batch = reportFindings.slice(shown, shown + 25);
   const start = shown;
   for (const finding of batch) {
     const item = document.createElement('li');
-    const meta = document.createElement('div');
-    meta.className = 'finding-meta';
+    const heading = document.createElement('div');
+    heading.className = 'finding-title';
+    const title = document.createElement('h4');
+    title.textContent = finding.key ?? (finding.code === 'invalid' ? 'Invalid declaration' : 'No settings declared');
     const kind = document.createElement('span');
     kind.className = 'kind';
     kind.textContent = kindLabels[finding.code] ?? 'Review';
-    const location = document.createElement('span');
-    const lines = finding.lines ?? (finding.line ? [finding.line] : []);
-    location.textContent = roleLabels[finding.role] +
-      (lines.length ? ' · ' + (lines.length === 1 ? 'line ' : 'lines ') + lines.join(', ') : '');
-    const title = document.createElement('h4');
-    title.textContent = finding.key ?? (finding.code === 'invalid' ? 'Invalid declaration' : 'No settings declared');
+    heading.append(title, kind);
+    item.append(heading);
+    appendSource(item, finding);
     const hint = document.createElement('p');
     hint.textContent = finding.hint;
-    meta.append(kind, location);
-    item.append(meta, title, hint);
+    item.append(hint);
     findings.append(item);
   }
   shown += batch.length;
@@ -105,7 +163,18 @@ function displaySource(id, text) {
     number.className = 'line-number';
     number.setAttribute('aria-hidden', 'true');
     number.textContent = index + 1;
-    row.append(number, line);
+    const [key, value] = line.split('=');
+    const keySpan = document.createElement('span');
+    const valueSpan = document.createElement('span');
+    row.id = (id === 'sample-template' ? 'template-' : 'settings-') + (index + 1);
+    row.dataset.key = key;
+    row.dataset.line = index + 1;
+    row.tabIndex = -1;
+    keySpan.className = 'code-key';
+    keySpan.textContent = key;
+    valueSpan.className = 'code-value';
+    valueSpan.textContent = value;
+    row.append(number, keySpan, '=', valueSpan);
     return row;
   });
   byId(id).replaceChildren(...rows);
@@ -122,7 +191,10 @@ function resetFileReport() {
   revision++;
   run.disabled = false;
   clearFindings();
-  summary('idle', 'Ready to check', 'Choose your files, then select Check settings.');
+  byId('remove-overlay').hidden = !byId('overlay').files.length;
+  const ready = byId('example').files.length && byId('actual').files.length;
+  summary('idle', ready ? 'Ready to check' : 'Waiting for files',
+    ready ? 'Run the check to inspect this selection.' : 'Select a template and a settings file.');
 }
 
 function setMode() {
@@ -130,8 +202,7 @@ function setMode() {
   resetFileReport();
   sample.hidden = !isExample;
   form.hidden = isExample;
-  byId('inputs-title').textContent = isExample ? 'Example files' : 'Settings files';
-  byId('report-source').textContent = isExample ? 'Example' : 'Your files';
+  byId('scenario-control').hidden = !isExample;
   if (isExample) showSample();
 }
 
@@ -158,6 +229,11 @@ form.addEventListener('submit', async event => {
   }
 });
 
+byId('remove-overlay').addEventListener('click', () => {
+  byId('overlay').value = '';
+  resetFileReport();
+  byId('overlay').focus();
+});
 form.addEventListener('change', resetFileReport);
 byId('demo').addEventListener('change', setMode);
 byId('files-mode').addEventListener('change', setMode);
