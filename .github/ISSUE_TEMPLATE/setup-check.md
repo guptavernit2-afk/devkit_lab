@@ -1,17 +1,22 @@
 ---
 name: Setup checker issue
-about: Report a reproducible setup check problem with dummy data
+about: Report a reproducible checker or demo problem using dummy data
 ---
 
-**Version and environment**
+**Where did it happen?**
 
-Include the Node.js version, OS, and Devkit Lab release or commit.
+For the browser, include the demo URL or local version, browser, and whether
+you selected Example or Your files. For the CLI, include the release or
+commit, Node.js version, and operating system.
 
-**Reproduce**
+**How can we reproduce it?**
 
-Share the command and small dummy inputs. Omit real settings, tokens, and
-private URLs.
+List the clicks or command and any enabled checks. If files are needed,
+provide the smallest template, settings, and optional override that reproduce
+the issue using invented key names and values.
 
-**Expected and actual behavior**
+**What did you expect, and what happened?**
 
-Include the exit code and the finding you expected to see.
+Include the reported key, role, or line number if relevant. Include the exit
+code for a CLI check. Review screenshots and logs for private information
+before attaching them.
