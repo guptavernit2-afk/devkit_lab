@@ -11,14 +11,15 @@ import { nodeProductionRules } from './profiles.js';
 import { markdownReport } from './markdown-report.js';
 import { findingMessage } from './finding-message.js';
 import { githubReport } from './github-report.js';
+import { junitReport } from './junit-report.js';
 
-const help = `Usage: devkit check [--example <path>] [--env <path>] [--format text|json|markdown|github]
+const help = `Usage: devkit check [--example <path>] [--env <path>] [--format text|json|markdown|github|junit]
 
 Compare .env.example with .env (the default paths).
 Report missing settings, empty values, and duplicate keys without printing values.
 Example keys are required unless optional. Files are read locally and never changed.
 Output defaults to text; --format json emits a versioned report without values.
-Use --format markdown for a shareable table or github for Actions annotations.
+Use --format markdown for a table, github for Actions annotations, or junit for CI test reports.
 Options: --root <dir> resolves relative input and policy paths under a project.
          --optional KEY1,KEY2 allows listed example keys to be absent.
          --config <path> loads policy rules from a JSON file; CLI rules override.
@@ -350,8 +351,8 @@ export function checkCommand(args) {
       else if (!seen.has(flag)) options.set(flag, value);
     }
   }
-  if (!['text', 'json', 'markdown', 'github'].includes(options.get('--format'))) {
-    throw new CheckInputError('Format must be text, json, markdown, or github.');
+  if (!['text', 'json', 'markdown', 'github', 'junit'].includes(options.get('--format'))) {
+    throw new CheckInputError('Format must be text, json, markdown, github, or junit.');
   }
   const optional = options.get('--optional') && options.get('--optional') !== '-' ? options.get('--optional').split(',') : [];
   if (optional.some(key => !/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) || new Set(optional).size !== optional.length) {
@@ -385,6 +386,7 @@ export function checkCommand(args) {
     extraPrefixes, profile: options.get('--profile'),
   });
   if (explain) report.findings = explainFindings(report.findings);
+  if (options.get('--format') === 'junit') return { output: junitReport(report.findings, templateOnly), exitCode: report.findings.length ? 1 : 0 };
   if (options.get('--format') === 'github') return { output: githubReport(report.findings, templateOnly), exitCode: report.findings.length ? 1 : 0 };
   if (options.get('--format') === 'markdown') return { output: markdownReport(report, templateOnly), exitCode: report.findings.length ? 1 : 0 };
   if (options.get('--format') === 'json') {
