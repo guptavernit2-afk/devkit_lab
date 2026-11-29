@@ -24,7 +24,8 @@ try {
   assert.ok(contents.includes('src/check.js'));
   assert.ok(contents.includes('docs/setup-checker.md'));
   assert.ok(contents.includes('docs/policy.schema.json'));
-  assert.ok(contents.every(path => /^(?:README\.md|package\.json|bin\/devkit\.js|src\/[^/]+\.js|docs\/(?:[^/]+\.md|policy\.schema\.json))$/.test(path)));
+  for (const asset of ['ui/index.html', 'ui/app.js', 'ui/style.css']) assert.ok(contents.includes(asset));
+  assert.ok(contents.every(path => /^(?:README\.md|package\.json|bin\/devkit\.js|src\/[^/]+\.js|docs\/(?:[^/]+\.md|policy\.schema\.json)|ui\/(?:index\.html|app\.js|style\.css))$/.test(path)));
 
   const consumer = join(scratch, 'consumer');
   mkdirSync(consumer);

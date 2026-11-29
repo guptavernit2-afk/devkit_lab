@@ -8,9 +8,11 @@ import { base64Command } from '../src/base64.js';
 import { hashCommand } from '../src/hash.js';
 import { uuidCommand } from '../src/uuid.js';
 import { checkCommand } from '../src/check.js';
+import { uiCommand } from '../src/ui.js';
 
 export const commands = new Map([
   ['check', { description: 'Check project settings before deployment (check --help)', run: checkCommand }],
+  ['ui', { description: 'Open a local browser interface for setup checks', run: uiCommand }],
   ['uuid', { description: 'Generate random UUIDs (uuid --help)', run: uuidCommand }],
   ['hash', { description: 'Calculate SHA-256 checksums (hash --help)', run: hashCommand }],
   ['base64', { description: 'Encode or decode UTF-8 text (base64 --help)', run: base64Command }],
@@ -41,9 +43,9 @@ function isMainModule() {
   }
 }
 
-if (isMainModule()) {
+async function main() {
   try {
-    const result = run(process.argv.slice(2));
+    const result = await run(process.argv.slice(2));
     const { output, exitCode = 0 } = typeof result === 'string' ? { output: result } : result;
     process.stdout.write(`${output}\n`);
     process.exitCode = exitCode;
@@ -52,3 +54,5 @@ if (isMainModule()) {
     process.exitCode = error.exitCode ?? 1;
   }
 }
+
+if (isMainModule()) void main();
