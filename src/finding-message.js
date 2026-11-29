@@ -3,6 +3,11 @@ export function formatFindingLines(finding) {
   return finding.lines?.join(', ') ?? finding.line;
 }
 
+export function formatTriggerLocation(finding) {
+  const location = finding.triggerLocation;
+  return location ? ` (${location.role} line ${location.line})` : '';
+}
+
 export function findingMessage(finding) {
   const { code, role, key, line, lines } = finding;
   if (code === 'invalid') return `INVALID ${role}: line ${line} — expected a valid KEY=value declaration.`;
@@ -18,8 +23,8 @@ export function findingMessage(finding) {
   if (code === 'allowed') return `ALLOWED ${role}: ${key} (line ${line}) — choose a value permitted by the project policy.`;
   if (code === 'range') return `RANGE ${role}: ${key} (line ${line}) — outside the configured numeric bounds.`;
   if (code === 'length') return `LENGTH ${role}: ${key} (line ${line}) — outside the configured text-length bounds.`;
-  if (code === 'dependency') return `DEPENDENCY ${role}: ${key}${line ? ` (line ${line})` : ''} — required when ${finding.requiredBy} is configured.`;
-  if (code === 'boolean-dependency') return `DEPENDENCY ${role}: ${key}${line ? ` (line ${line})` : ''} — required when ${finding.requiredBy} is true.`;
+  if (code === 'dependency') return `DEPENDENCY ${role}: ${key}${line ? ` (line ${line})` : ''} — required when ${finding.requiredBy} is configured${formatTriggerLocation(finding)}.`;
+  if (code === 'boolean-dependency') return `DEPENDENCY ${role}: ${key}${line ? ` (line ${line})` : ''} — required when ${finding.requiredBy} is true${formatTriggerLocation(finding)}.`;
   if (code === 'require-any') return `REQUIRE ANY env: ${finding.keys.join(', ')} — configure at least one key from this group.`;
   if (code === 'exclusive') return `EXCLUSIVE env: ${finding.keys.join(', ')} (lines ${formatFindingLines(finding)}) — configure at most one key from this group.`;
   if (code === 'no-requirements') return 'INVALID example: no settings defined; add the required keys.';

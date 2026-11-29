@@ -42,6 +42,10 @@ test('overlay paths and stdin work in the CLI, and parse errors stay visible in 
   assert.equal(piped.status, 1, piped.stderr);
   assert.match(piped.stdout, /DUPLICATE env: OK/);
   assert.doesNotMatch(piped.stdout, /EMPTY overlay/);
+  writeFileSync(join(dir, 'clean.env'), 'OK=dummy-base');
+  const clean = run(['--overlay', '-', '--env', 'clean.env', '--format', 'json'], 'OK=ready');
+  assert.equal(clean.status, 0, clean.stderr);
+  assert.deepEqual(JSON.parse(clean.stdout).layers, ['env', 'overlay']);
   assert.equal(run(['--overlay', '-', '--env', '-'], '').status, 2);
   assert.equal(run(['--overlay', 'override.env', '--template-only', 'on']).status, 2);
 });
