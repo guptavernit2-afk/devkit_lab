@@ -82,6 +82,11 @@ try {
   await send('Network.enable');
   await send('Page.navigate', { url });
   await waitForState(['findings']);
+  const localFontReady = await page(async () => {
+    await document.fonts.ready;
+    return [...document.fonts].some(font => font.family === 'Geist' && font.status === 'loaded');
+  });
+  assert.ok(localFontReady, 'The bundled inspector font must load');
   await delay(250);
   const initialRequests = requests;
   await layouts();

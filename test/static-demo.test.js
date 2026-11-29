@@ -13,9 +13,11 @@ test('the static demo builds with browser-only modules and no runtime API', asyn
   const output = join(fixture, 'site');
   buildDemo(output);
   buildDemo(output);
-  assert.deepEqual(readdirSync(output).sort(), ['app.js', 'core', 'index.html', 'style.css']);
+  assert.deepEqual(readdirSync(output).sort(), ['Geist-OFL.txt', 'Geist.woff2', 'app.js', 'core', 'index.html', 'style.css']);
   const index = readFileSync(join(output, 'index.html'), 'utf8');
   assert.match(index, /connect-src 'none'/);
+  assert.match(index, /font-src 'self'/);
+  assert.equal(readFileSync(join(output, 'Geist.woff2')).subarray(0, 4).toString(), 'wOF2');
   assert.match(index, /href="\.\/style\.css"/);
   assert.match(index, /src="\.\/app\.js" type="module"/);
   const app = readFileSync(join(output, 'app.js'), 'utf8');

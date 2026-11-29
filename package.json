@@ -5,7 +5,7 @@
   "description": "A local project setup checker that catches missing, empty, and duplicate settings.",
   "type": "module",
   "bin": { "devkit": "./bin/devkit.js" },
-  "files": ["bin/devkit.js", "src/*.js", "docs/*.md", "docs/policy.schema.json", "ui/index.html", "ui/app.js", "ui/style.css"],
+  "files": ["bin/devkit.js", "src/*.js", "docs/*.md", "docs/policy.schema.json", "ui/index.html", "ui/app.js", "ui/style.css", "ui/Geist.woff2", "ui/Geist-OFL.txt"],
   "scripts": {
     "start": "node bin/devkit.js",
     "test": "node --test",

@@ -7,12 +7,13 @@ const headers = {
   'Cache-Control': 'no-store',
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
-  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
 };
 
 export function startUi() {
   const assets = new Map(uiFiles.map(([route, source, type]) => ['/' + route, {
-    type: type + '; charset=utf-8', body: readFileSync(new URL('../' + source, import.meta.url)),
+    type: type.startsWith('text/') ? type + '; charset=utf-8' : type,
+    body: readFileSync(new URL('../' + source, import.meta.url)),
   }]));
   const server = createServer((request, response) => {
     const host = localHost + ':' + server.address().port;
