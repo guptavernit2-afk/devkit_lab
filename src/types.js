@@ -1,6 +1,13 @@
 import { isIP } from 'node:net';
 
-export const settingTypes = ['boolean', 'port', 'http-url', 'integer', 'json', 'json-object', 'host', 'json-array'];
+export const settingTypes = ['boolean', 'port', 'http-url', 'integer', 'json', 'json-object', 'host', 'json-array', 'duration'];
+
+const durationUnits = { ms: 1, s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 };
+
+function isDuration(value) {
+  const match = /^(0|[1-9]\d*)(ms|s|m|h|d)$/.exec(value);
+  return match !== null && Number.isSafeInteger(Number(match[1]) * durationUnits[match[2]]);
+}
 
 function isHost(value) {
   if (!value.includes('%') && isIP(value)) return true;
@@ -11,6 +18,7 @@ function isHost(value) {
 
 export function matchesType(value, type) {
   if (type === 'host') return isHost(value);
+  if (type === 'duration') return isDuration(value);
   if (type === 'json' || type === 'json-object' || type === 'json-array') {
     try {
       const parsed = JSON.parse(value);

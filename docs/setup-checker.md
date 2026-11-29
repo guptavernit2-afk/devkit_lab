@@ -433,6 +433,16 @@ Use `--types ALLOWED_ORIGINS:json-array` for a list-valued setting. For example,
 empty list. The rule checks JSON syntax and the top-level array shape. It
 does not check element types or contact any listed origin.
 
+### Durations with units
+
+Use `--types REQUEST_TIMEOUT:duration` or a `"duration"` policy type for apps
+that accept whole-number unit-suffixed durations such as `1500ms`, `10s`, or
+`2h`. Units are `ms`, `s`, `m`, `h`, and `d` in lowercase. Zero is valid
+with a unit. The representation excludes signs, leading zeros, fractions,
+spaces, and products exceeding the safe integer range in milliseconds.
+The checker checks syntax only and leaves the setting unchanged. Choose this
+type only when the app accepts this syntax.
+
 ### Numeric bounds
 
 For counts such as worker concurrency, configure `"types": { "WORKERS": "integer" }`
