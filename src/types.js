@@ -1,6 +1,6 @@
 import { isIP } from 'node:net';
 
-export const settingTypes = ['boolean', 'port', 'http-url', 'integer', 'json', 'json-object', 'host'];
+export const settingTypes = ['boolean', 'port', 'http-url', 'integer', 'json', 'json-object', 'host', 'json-array'];
 
 function isHost(value) {
   if (!value.includes('%') && isIP(value)) return true;
@@ -11,9 +11,10 @@ function isHost(value) {
 
 export function matchesType(value, type) {
   if (type === 'host') return isHost(value);
-  if (type === 'json' || type === 'json-object') {
+  if (type === 'json' || type === 'json-object' || type === 'json-array') {
     try {
       const parsed = JSON.parse(value);
+      if (type === 'json-array') return Array.isArray(parsed);
       return type === 'json' || (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed));
     } catch {
       return false;

@@ -431,6 +431,11 @@ This accepts objects including `{}` and rejects arrays, scalars, and null.
 The contents may contain any valid JSON properties. Use `json` when the app
 accepts any JSON value.
 
+Use `--types ALLOWED_ORIGINS:json-array` for a list-valued setting. For example,
+`ALLOWED_ORIGINS='["https://app.example.test"]'` passes, and `[]` is a valid
+empty list. The rule checks JSON syntax and the top-level array shape. It
+does not check element types or contact any listed origin.
+
 ### Numeric bounds
 
 For counts such as worker concurrency, configure `"types": { "WORKERS": "integer" }`

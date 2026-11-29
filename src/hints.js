@@ -19,6 +19,7 @@ const hints = {
 };
 const typeHints = {
   host: 'Use a hostname or bare IP address without a scheme, path, port, brackets, or spaces.',
+  'json-array': 'Use a JSON array with brackets. Single-quote the dotenv value to preserve the JSON quotes and backslashes.',
   'json-object': 'Use a JSON object with braces. Single-quote the dotenv value to preserve the JSON quotes and backslashes.',
   json: 'Use valid JSON; single-quote the dotenv value to preserve JSON quotes and backslashes. This checks syntax only.',
   integer: 'Use a decimal integer from -9007199254740991 to 9007199254740991, without a plus sign, leading zeros, or exponent notation.',

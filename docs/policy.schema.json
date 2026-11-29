@@ -41,7 +41,8 @@
           "integer",
           "json",
           "json-object",
-          "host"
+          "host",
+          "json-array"
         ]
       }
     },
