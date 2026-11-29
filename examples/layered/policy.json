@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "optional": [
+    "SMTP_HOST"
+  ],
+  "types": {
+    "PORT": "port",
+    "ALLOWED_ORIGINS": "json-array",
+    "REQUEST_TIMEOUT": "duration",
+    "EMAIL_ENABLED": "boolean",
+    "SMTP_HOST": "host"
+  },
+  "requiresWhenTrue": {
+    "EMAIL_ENABLED": [
+      "SMTP_HOST"
+    ]
+  },
+  "extras": "error",
+  "extraPrefixes": [
+    "PLATFORM_"
+  ]
+}
