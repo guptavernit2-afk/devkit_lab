@@ -447,7 +447,9 @@ Empty declarations still fail the empty check. A conflict emits one `exclusive`
 finding per group, with populated `keys` and corresponding declaration `lines`.
 These are names/locations only, not values. Groups must contain at least two
 unique declared keys, cannot repeat in another order, and may contain at most
-one statically required key. CLI optional overrides participate in that check.
+one key required to have a nonblank value. A key permitted to be blank by
+`allowEmpty` can remain required by name. Production profile requirements and
+CLI optional overrides participate in that check.
 Overlapping groups are allowed. This is not an exactly-one rule or a complete
 solver for interactions with dependency rules. All groups are config-only.
 

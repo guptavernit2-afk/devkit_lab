@@ -130,7 +130,14 @@ export function inspectSettings(exampleText, envText, { optional = [], allowEmpt
   if (!validKeyGroups(requireAny) || requireAny.some(group => group.some(key => !example.settings.has(key)))) {
     throw new CheckInputError('Required alternative groups need unique lists of at least two declared example keys.');
   }
-  if (!validKeyGroups(exclusive) || exclusive.some(group => group.some(key => !example.settings.has(key)) || group.filter(key => !optionalKeys.has(key) || (profile === 'node-production' && key === 'NODE_ENV')).length > 1)) throw new CheckInputError('Exclusive groups require unique lists of at least two declared keys with at most one required key, including profile requirements.');
+  const mustBePopulated = key => {
+    const profileRule = profile === 'node-production' ? nodeProductionRules.find(([name]) => name === key) : undefined;
+    if (profileRule?.[2]) return true;
+    return !optionalKeys.has(key) && (!emptyAllowed.has(key) || Boolean(profileRule));
+  };
+  if (!validKeyGroups(exclusive) || exclusive.some(group => group.some(key => !example.settings.has(key)) || group.filter(mustBePopulated).length > 1)) {
+    throw new CheckInputError('Exclusive groups require unique lists of at least two declared keys with at most one key that must be nonblank.');
+  }
   for (const [key, keys] of dependsOn) {
     if (!example.settings.has(key) || !validDependencyTargets(key, keys) || keys.some(target => !example.settings.has(target))) throw new CheckInputError('Dependency rules require distinct declared example keys and non-empty unique key lists.');
   }
