@@ -12,6 +12,14 @@ test('Unicode whitespace before a quote is treated consistently across physical 
   ]);
 });
 
+test('quoted values allow Unicode whitespace before comments without changing their contents', () => {
+  const actual = parseSettings('A="a\u00a0b"\u00a0# note\nB=\'second\nline\'\u2003# note\nC="third"\u00a0extra');
+  assert.equal(actual.settings.get('A').value, 'a\u00a0b');
+  assert.equal(actual.settings.get('B').value, 'second\nline');
+  assert.deepEqual(actual.settings.get('B').lines, [2]);
+  assert.deepEqual(actual.invalidLines, [4]);
+});
+
 test('padded unterminated quotes report their opening line', () => {
   const actual = parseSettings('READY=yes\nLABEL=\u00a0"open\nAFTER=still part of value');
   assert.deepEqual(actual.invalidLines, [2]);
