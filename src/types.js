@@ -1,6 +1,16 @@
-export const settingTypes = ['boolean', 'port', 'http-url', 'integer', 'json', 'json-object'];
+import { isIP } from 'node:net';
+
+export const settingTypes = ['boolean', 'port', 'http-url', 'integer', 'json', 'json-object', 'host'];
+
+function isHost(value) {
+  if (!value.includes('%') && isIP(value)) return true;
+  const hostname = value.endsWith('.') ? value.slice(0, -1) : value;
+  if (hostname.length > 253 || /^[\d.]+$/.test(hostname)) return false;
+  return hostname.split('.').every(label => /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/.test(label));
+}
 
 export function matchesType(value, type) {
+  if (type === 'host') return isHost(value);
   if (type === 'json' || type === 'json-object') {
     try {
       const parsed = JSON.parse(value);
