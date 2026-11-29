@@ -22,6 +22,10 @@ const kindLabels = {
 let revision = 0;
 let reportFindings = [];
 let shown = 0;
+let activeButton;
+const preview = document.createElement('div');
+preview.id = 'selected-source';
+preview.className = 'source-preview';
 
 async function readFile(id, label) {
   const file = byId(id).files[0];
@@ -47,6 +51,10 @@ function summary(state, title, detail) {
 }
 
 function clearFindings() {
+  activeButton = undefined;
+  preview.remove();
+  preview.replaceChildren();
+  for (const row of sample.querySelectorAll('.marked')) row.classList.remove('marked');
   reportFindings = [];
   shown = 0;
   findings.replaceChildren();
@@ -56,62 +64,67 @@ function clearFindings() {
 const inputByRole = { example: 'example', env: 'actual', overlay: 'overlay' };
 const sampleNames = { example: '.env.example', env: '.env' };
 
-function sampleLocation(finding, lines) {
-  const target = finding.code === 'missing'
-    ? [...byId('sample-template').children].find(row => row.dataset.key === finding.key)
-    : byId((finding.role === 'example' ? 'template-' : 'settings-') + lines[0]);
-  if (!target) return;
-  const link = document.createElement('a');
-  link.href = '#' + target.id;
-  link.textContent = finding.code === 'missing' ? 'Template line ' + target.dataset.line : formatLines(lines);
-  link.addEventListener('click', () => {
-    for (const row of sample.querySelectorAll('.marked')) row.classList.remove('marked');
-    const group = finding.code === 'missing' ? [target] : lines.map(line =>
-      byId((finding.role === 'example' ? 'template-' : 'settings-') + line));
-    for (const row of group) row.classList.add('marked');
-    target.focus();
-  });
-  return link;
+function span(className, text) {
+  const node = document.createElement('span');
+  node.className = className;
+  node.textContent = text;
+  return node;
 }
 
-function formatLines(lines) {
-  return (lines.length === 1 ? 'line ' : 'lines ') + lines.join(', ');
+function sourceLocation(finding) {
+  const role = finding.templateLine ? 'example' : finding.role;
+  const line = finding.templateLine ?? finding.line;
+  const lines = finding.lines ?? (line ? [line] : []);
+  const name = byId('demo').checked ? sampleNames[role] : byId(inputByRole[role]).files[0].name;
+  return { role, lines, name };
 }
 
-function appendSource(item, finding) {
-  const meta = document.createElement('div');
-  meta.className = 'finding-meta';
-  const role = document.createElement('span');
-  role.className = 'file-role';
-  role.textContent = roleLabels[finding.role];
-  const name = document.createElement('span');
-  name.className = 'file-name';
-  const isExample = byId('demo').checked;
-  name.textContent = isExample ? sampleNames[finding.role] : byId(inputByRole[finding.role]).files[0].name;
-  meta.append(role, name);
-  item.append(meta);
-  const lines = finding.lines ?? (finding.line ? [finding.line] : []);
-  if (isExample) {
-    const jump = sampleLocation(finding, lines);
-    if (jump) meta.append(jump);
-  } else if (lines.length) {
-    const location = document.createElement('span');
-    location.className = 'line-range';
-    location.textContent = formatLines(lines.slice(0, 4)) + (lines.length > 4 ? '…' : '');
-    meta.append(location);
-    if (lines.length > 4) {
-      const details = document.createElement('details');
-      details.className = 'line-list';
-      const label = document.createElement('summary');
-      label.textContent = 'All ' + lines.length.toLocaleString('en-US') + ' line numbers';
-      const list = document.createElement('div');
-      details.addEventListener('toggle', () => {
-        if (details.open && !list.hasChildNodes()) list.textContent = lines.join(', ');
-      });
-      details.append(label, list);
-      item.append(details);
-    }
+function selectFinding(button, finding, location) {
+  if (activeButton === button) return;
+  if (activeButton) {
+    activeButton.setAttribute('aria-pressed', 'false');
+    activeButton.removeAttribute('aria-details');
   }
+  activeButton = button;
+  button.setAttribute('aria-pressed', 'true');
+  button.setAttribute('aria-details', preview.id);
+  preview.replaceChildren();
+  const isExample = byId('demo').checked;
+  preview.classList.toggle('example-preview', isExample);
+  preview.append(span('preview-caption', location.name + (isExample ? '' : ' · Values hidden')));
+  const excerpt = document.createElement('div');
+  for (const row of sample.querySelectorAll('.marked')) row.classList.remove('marked');
+  for (const line of location.lines.slice(0, 4)) {
+    let text;
+    if (isExample) {
+      const prefix = location.role === 'example' ? 'template-' : 'settings-';
+      const row = byId(prefix + line);
+      row.classList.add('marked');
+      text = row.querySelector('.code-key').textContent + '=' + row.querySelector('.code-value').textContent;
+    } else {
+      text = finding.key ? finding.key + '=…' : 'Invalid declaration';
+    }
+    const source = document.createElement('div');
+    source.className = 'excerpt-line';
+    source.append(span('excerpt-number', line), span('excerpt-code', text));
+    excerpt.append(source);
+  }
+  if (!location.lines.length) excerpt.textContent = 'No declarations to highlight in this file.';
+  preview.append(excerpt);
+  button.after(preview);
+}
+
+function appendLineList(item, lines) {
+  const details = document.createElement('details');
+  details.className = 'line-list';
+  const label = document.createElement('summary');
+  label.textContent = 'All ' + lines.length.toLocaleString('en-US') + ' line numbers';
+  const list = document.createElement('div');
+  details.addEventListener('toggle', () => {
+    if (details.open && !list.hasChildNodes()) list.textContent = lines.join(', ');
+  });
+  details.append(label, list);
+  item.append(details);
 }
 
 function appendFindings(moveFocus = false) {
@@ -119,29 +132,31 @@ function appendFindings(moveFocus = false) {
   const start = shown;
   for (const finding of batch) {
     const item = document.createElement('li');
-    const heading = document.createElement('div');
-    heading.className = 'finding-title';
-    const title = document.createElement('h4');
-    title.textContent = finding.key ?? (finding.code === 'invalid' ? 'Invalid declaration' : 'No settings declared');
-    const kind = document.createElement('span');
-    kind.className = 'kind';
-    kind.textContent = kindLabels[finding.code] ?? 'Review';
-    heading.append(title, kind);
-    item.append(heading);
-    appendSource(item, finding);
-    const hint = document.createElement('p');
-    hint.textContent = finding.hint;
-    item.append(hint);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'finding-choice';
+    button.setAttribute('aria-pressed', 'false');
+    const heading = span('finding-title', '');
+    heading.append(span('finding-key', finding.key ?? (finding.code === 'invalid' ? 'Invalid declaration' : 'No settings declared')),
+      span('kind', kindLabels[finding.code] ?? 'Review'));
+    const location = sourceLocation(finding);
+    const meta = span('finding-meta', '');
+    meta.append(span('file-role', roleLabels[location.role]), span('file-name', location.name));
+    const { lines } = location;
+    if (lines.length) {
+      const label = lines.length === 1 ? 'line ' : 'lines ';
+      meta.append(span('line-range', label + lines.slice(0, 4).join(', ') + (lines.length > 4 ? '…' : '')));
+    }
+    button.append(heading, meta, span('finding-hint', finding.hint));
+    button.addEventListener('click', () => selectFinding(button, finding, location));
+    item.append(button);
+    if (lines.length > 4) appendLineList(item, lines);
     findings.append(item);
   }
   shown += batch.length;
   more.hidden = shown >= reportFindings.length;
   if (!more.hidden) more.textContent = 'Show more findings (' + (reportFindings.length - shown) + ' left)';
-  if (moveFocus && batch.length) {
-    const next = findings.children[start].querySelector('h4');
-    next.tabIndex = -1;
-    next.focus();
-  }
+  if (moveFocus && batch.length) findings.children[start].querySelector('button').focus();
 }
 
 function show(report) {
@@ -153,9 +168,10 @@ function show(report) {
     count ? count + (count === 1 ? ' issue found' : ' issues found') : 'All checks passed',
     required + (count ? ' in the template.' : ' · No issues found.'));
   appendFindings();
+  if (byId('demo').checked) findings.querySelector('button')?.click();
 }
 
-function displaySource(id, text) {
+function displaySource(id, prefix, text) {
   const rows = text.split('\n').map((line, index) => {
     const row = document.createElement('span');
     const number = document.createElement('span');
@@ -166,10 +182,7 @@ function displaySource(id, text) {
     const [key, value] = line.split('=');
     const keySpan = document.createElement('span');
     const valueSpan = document.createElement('span');
-    row.id = (id === 'sample-template' ? 'template-' : 'settings-') + (index + 1);
-    row.dataset.key = key;
-    row.dataset.line = index + 1;
-    row.tabIndex = -1;
+    row.id = prefix + (index + 1);
     keySpan.className = 'code-key';
     keySpan.textContent = key;
     valueSpan.className = 'code-value';
@@ -181,9 +194,7 @@ function displaySource(id, text) {
 }
 
 function showSample() {
-  const actual = scenarios[byId('scenario').value];
-  displaySource('sample-template', template);
-  displaySource('sample-env', actual);
+  const actual = byId('fixed').checked ? scenarios.fixed : scenarios.broken;
   show(checkBrowserInput({ example: template, actual }));
 }
 
@@ -202,7 +213,7 @@ function setMode() {
   resetFileReport();
   sample.hidden = !isExample;
   form.hidden = isExample;
-  byId('scenario-control').hidden = !isExample;
+  byId('panes').classList.toggle('example-mode', isExample);
   if (isExample) showSample();
 }
 
@@ -237,6 +248,15 @@ byId('remove-overlay').addEventListener('click', () => {
 form.addEventListener('change', resetFileReport);
 byId('demo').addEventListener('change', setMode);
 byId('files-mode').addEventListener('change', setMode);
-byId('scenario').addEventListener('change', showSample);
+byId('broken').addEventListener('change', showSample);
+byId('fixed').addEventListener('change', showSample);
+byId('toggle-source').addEventListener('click', event => {
+  const expanded = sample.classList.toggle('expanded');
+  event.currentTarget.setAttribute('aria-expanded', String(expanded));
+  event.currentTarget.textContent = expanded ? 'Hide files' : 'Show files';
+});
 more.addEventListener('click', () => appendFindings(true));
+displaySource('sample-template', 'template-', template);
+displaySource('sample-env', 'settings-', scenarios.broken);
+displaySource('sample-fixed', 'fixed-', scenarios.fixed);
 setMode();

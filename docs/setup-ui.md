@@ -4,22 +4,25 @@
 
 ## Try the built-in example
 
-**Example** opens with a template, a settings file, and three findings. The
-repeated `PORT` points to lines 1 and 2. The template requires `MODE`, which
-is missing, and `MAIL_HOST` has a blank value. Choose **Corrected** to see the
-updated file and a passing report. Select a line link to highlight the matching
-source. A missing setting links to its declaration in the template. All file
-contents shown in the example are dummy data.
+**Example** opens with a template, a settings file, and three findings. Both `PORT` declarations are highlighted. Select a finding by clicking its row
+or focusing it and pressing Space or Enter. Selecting the missing `MODE` points
+to the template declaration. Selecting the blank `MAIL_HOST` highlights the
+settings line that needs a value. The two settings files appear side by side.
+Select **Corrected** above its column to see the passing report.
+
+On a phone, the selected finding shows its source lines directly underneath.
+Select **Show files** to expand the full example. All example values are dummy data.
 
 ## Check your files
 
-1. Select **Your files**. Choose the template (usually `.env.example`) and the
+1. Select **Check my files**. Choose the template (usually `.env.example`) and the
    settings file (usually `.env`).
 2. Select an optional override, or use **Remove override** to keep only the
    template and base settings. Under **Check options**, you can flag keys outside
    the template and check variable references.
 3. Select **Check settings**. Each finding names the file role and actual
-   filename. A missing key has no line in the settings file. For a key declared
+   filename. Select the finding for a preview of the affected lines with values hidden.
+   A missing key points to its first declaration in the template. For a key declared
    more than four times, expand **All … line numbers** to see every location.
 4. Fix the source file in your editor, select the updated file, and check again.
    Changing a selected input or check option clears the previous report.
@@ -33,8 +36,7 @@ on your device. The UI shows a count and up to 25 findings at a time. Choose
 
 From a current source checkout, run `node bin/devkit.js ui` and open the local
 address it prints. Press Ctrl+C to stop the server. After installing the v0.2.0 release tarball, run `npm exec --offline -- devkit ui`
-from the consumer project. Both public hosts and the installed server use the
-same browser assets.
+from the consumer project. Both public hosts follow `main`. The release tarball contains the UI shipped with that version.
 
 To publish your own copy, use Node.js 22 or later.
 

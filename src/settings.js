@@ -94,7 +94,7 @@ function appendDeclarationFindings(findings, role, parsed, explain) {
   }
 }
 
-export function inspectSettings(exampleText, envText, { optional = [], allowEmpty = [], types = new Map(), allowed = new Map(), disallowed = new Map(), ranges = new Map(), lengths = new Map(), dependsOn = new Map(), requiresWhenTrue = new Map(), exclusive = [], requireAny = [], references = false, extras = false, extraPrefixes = [], profile = 'none', templateOnly = false, explain = false, overlayText } = {}) {
+export function inspectSettings(exampleText, envText, { optional = [], allowEmpty = [], types = new Map(), allowed = new Map(), disallowed = new Map(), ranges = new Map(), lengths = new Map(), dependsOn = new Map(), requiresWhenTrue = new Map(), exclusive = [], requireAny = [], references = false, extras = false, extraPrefixes = [], profile = 'none', templateOnly = false, explain = false, includeTemplateLocations = false, overlayText } = {}) {
   if (!['none', 'node-production'].includes(profile)) throw new CheckInputError('Profile must be none or node-production.');
   const example = parseDeclarations(exampleText);
   if (!validExtraPrefixes(extraPrefixes)) throw new CheckInputError('Extra prefixes must be unique names starting with a letter and ending in an underscore.');
@@ -237,8 +237,11 @@ export function inspectSettings(exampleText, envText, { optional = [], allowEmpt
   appendDeclarationFindings(findings, 'env', base, explain);
   if (overlay) appendDeclarationFindings(findings, 'overlay', overlay, explain);
   if (example.settings.size === 0) findings.push({ code: 'no-requirements', role: 'example' });
-  for (const key of example.settings.keys()) {
-    if (!optionalKeys.has(key) && !actual.has(key)) findings.push({ code: 'missing', role: 'env', key });
+  for (const [key, entry] of example.settings) {
+    if (optionalKeys.has(key) || actual.has(key)) continue;
+    const finding = { code: 'missing', role: 'env', key };
+    if (includeTemplateLocations) finding.templateLine = entry.lines[0];
+    findings.push(finding);
   }
   for (const [key, entry] of actual) {
     const role = roleFor(key);

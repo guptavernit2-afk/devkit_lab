@@ -35,7 +35,13 @@ export const cases = [
     example: "API_KEY=\nHOST=",
     actual: "api_key=private-probe\nHOST=api.example",
     strict: true,
-    expected: [["Missing","API_KEY","Settings",""],["Unexpected","api_key","Settings","1"]],
+    expected: [["Missing","API_KEY","Template","1"],["Unexpected","api_key","Settings","1"]],
+  },
+  {
+    name: "missing key after a multiline template value",
+    example: 'NOTE="private-probe\nTOKEN=fake"\n# comment\nexport TOKEN=',
+    actual: 'NOTE=ok',
+    expected: [["Missing","TOKEN","Template","4"]],
   },
   {
     name: "syntax in all three files",
