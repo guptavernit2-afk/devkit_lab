@@ -350,6 +350,14 @@ Allowed rules are config-only (no CLI value lists or override); edit the policy
 to change them. Reports and errors never echo actual values or allowed choices.
 Use these lists for non-secret configuration enums, not credential validation.
 
+### Block known placeholder values
+
+Add `"disallowed": { "SECRET_KEY": ["changethis"] }` to block an exact known
+placeholder. Use this rule for published placeholders only. Keep real secrets
+out of policy files. A match produces a `disallowed` finding without exposing
+the value. Comparisons are case-sensitive, and the config still needs at least
+one permitted choice when an `allowed` list is also defined.
+
 ### Explain how to fix findings
 
 Add `--explain on` to show a short `Fix:` line after each text finding. In JSON
