@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Devkit Lab · Setup checker</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header class="brand">
+      <span>Devkit Lab</span><span class="local">Local session</span>
+    </header>
+    <section class="intro">
+      <h1>Project setup checker</h1>
+      <p>Catch missing, blank, or conflicting settings before you start the app.</p>
+    </section>
+    <div class="workspace">
+      <form id="check-form" class="panel" aria-labelledby="inputs-title">
+        <h2 id="inputs-title">Settings files</h2>
+        <p class="muted">Select UTF-8 files up to 256 KiB each.</p>
+        <label for="example">Template <span class="muted">.env.example</span></label>
+        <input id="example" name="example" type="file" required>
+        <label for="actual">Actual settings <span class="muted">.env</span></label>
+        <input id="actual" name="actual" type="file" required>
+        <label for="overlay">Override <span class="muted">Optional</span></label>
+        <input id="overlay" name="overlay" type="file">
+        <fieldset>
+          <legend>Extra checks</legend>
+          <label><input id="strict" type="checkbox"> Flag keys outside the template</label>
+          <label><input id="references" type="checkbox"> Check variable references</label>
+        </fieldset>
+        <div class="actions">
+          <button id="run" type="submit">Check settings</button>
+          <button id="demo" type="button" class="secondary">Try demo</button>
+        </div>
+      </form>
+      <section class="panel results" aria-labelledby="results-title">
+        <h2 id="results-title">Results</h2>
+        <p id="status" role="status">Choose two files or try the demo to see a report.</p>
+        <ol id="findings"></ol>
+      </section>
+    </div>
+    <footer>Files stay on this device. Reports show setting names and locations, without values.</footer>
+    <noscript>Enable JavaScript to run the local checker.</noscript>
+  </main>
+</body>
+</html>
