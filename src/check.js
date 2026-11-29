@@ -6,7 +6,7 @@ import { settingTypes, matchesType } from './types.js';
 import { validChoices } from './allowed.js';
 import { explainFindings, findingHint } from './hints.js';
 import { integerLengthFits, validBounds, withinBounds } from './bounds.js';
-import { validDependencyTargets, validKeyGroups, validKeyList } from './relationships.js';
+import { validDependencyTargets, validExtraPrefixes, validKeyGroups, validKeyList } from './relationships.js';
 import { nodeProductionRules } from './profiles.js';
 import { markdownReport } from './markdown-report.js';
 
@@ -119,9 +119,12 @@ function appendDeclarationFindings(findings, role, parsed, explain) {
   }
 }
 
-export function inspectSettings(exampleText, envText, { optional = [], allowEmpty = [], types = new Map(), allowed = new Map(), ranges = new Map(), lengths = new Map(), dependsOn = new Map(), requiresWhenTrue = new Map(), exclusive = [], requireAny = [], references = false, extras = false, profile = 'none', templateOnly = false, explain = false } = {}) {
+export function inspectSettings(exampleText, envText, { optional = [], allowEmpty = [], types = new Map(), allowed = new Map(), ranges = new Map(), lengths = new Map(), dependsOn = new Map(), requiresWhenTrue = new Map(), exclusive = [], requireAny = [], references = false, extras = false, extraPrefixes = [], profile = 'none', templateOnly = false, explain = false } = {}) {
   if (!['none', 'node-production'].includes(profile)) throw new CheckInputError('Profile must be none or node-production.');
   const example = parseDeclarations(exampleText);
+  if (!validExtraPrefixes(extraPrefixes)) throw new CheckInputError('Extra prefixes must be unique names starting with a letter and ending in an underscore.');
+  const acceptsKey = key => !extras || example.settings.has(key)
+    || extraPrefixes.some(prefix => key.length > prefix.length && key.startsWith(prefix));
   const optionalKeys = new Set(optional);
   if (!validKeyList(allowEmpty, 0) || allowEmpty.some(key => !example.settings.has(key))) {
     throw new CheckInputError('Allow-empty rules require unique keys declared in the example.');
@@ -174,7 +177,7 @@ export function inspectSettings(exampleText, envText, { optional = [], allowEmpt
   }
   if (profile === 'node-production') {
     for (const [key, expected, required] of nodeProductionRules) {
-      if (required && extras && !example.settings.has(key)) {
+      if (required && !acceptsKey(key)) {
         throw new CheckInputError(`Conflicting production policy: declare ${key} in the example when using node-production with extras error.`);
       }
       if ((types.has(key) && !matchesType(expected, types.get(key)))
@@ -231,7 +234,7 @@ export function inspectSettings(exampleText, envText, { optional = [], allowEmpt
   for (const [key, entry] of actual.settings) {
     if (references && entry.unsupported) findings.push({ code: 'unsupported-reference', role: 'env', key, line: entry.lines.at(-1) });
     if (cycles.has(key)) findings.push({ code: 'cycle', role: 'env', key, line: entry.lines.at(-1) });
-    if (extras && !example.settings.has(key)) findings.push({ code: 'unexpected', role: 'env', key, line: entry.lines.at(-1) });
+    if (!acceptsKey(key)) findings.push({ code: 'unexpected', role: 'env', key, line: entry.lines.at(-1) });
     if (references && entry.references.some(name => !actual.settings.get(name)?.value.trim())) {
       findings.push({ code: 'unresolved', role: 'env', key, line: entry.lines.at(-1) });
     }
@@ -289,6 +292,7 @@ export function checkCommand(args) {
   const seen = new Set();
   let allowed = new Map();
   let allowEmpty = [];
+  let extraPrefixes = [];
   let ranges = new Map();
   let lengths = new Map();
   let dependsOn = new Map();
@@ -314,6 +318,7 @@ export function checkCommand(args) {
     for (const [flag, value] of loadPolicy(inputPath('--config'))) {
       if (flag === '--allowed') allowed = value;
       else if (flag === '--allowEmpty') allowEmpty = value;
+      else if (flag === '--extraPrefixes') extraPrefixes = value;
       else if (flag === '--ranges') ranges = value;
       else if (flag === '--lengths') lengths = value;
       else if (flag === '--dependsOn') dependsOn = value;
@@ -346,7 +351,7 @@ export function checkCommand(args) {
   if (templateOnly && seen.has('--env')) throw new CheckInputError('Template-only mode does not accept --env.');
   if (options.get('--example') === '-' && options.get('--env') === '-') throw new CheckInputError('Only one settings input can use standard input.');
   const explain = options.get('--explain') === 'on';
-  const report = inspectSettings(readSettings(inputPath('--example'), 'example'), templateOnly ? undefined : readSettings(inputPath('--env'), 'env'), { templateOnly, explain, optional, allowEmpty, types, allowed, ranges, lengths, dependsOn, requiresWhenTrue, exclusive, requireAny, references: options.get('--references') === 'check', extras: options.get('--extras') === 'error', profile: options.get('--profile') });
+  const report = inspectSettings(readSettings(inputPath('--example'), 'example'), templateOnly ? undefined : readSettings(inputPath('--env'), 'env'), { templateOnly, explain, optional, allowEmpty, types, allowed, ranges, lengths, dependsOn, requiresWhenTrue, exclusive, requireAny, references: options.get('--references') === 'check', extras: options.get('--extras') === 'error', extraPrefixes, profile: options.get('--profile') });
   if (explain) report.findings = explainFindings(report.findings);
   if (options.get('--format') === 'markdown') return { output: markdownReport(report, templateOnly), exitCode: report.findings.length ? 1 : 0 };
   if (options.get('--format') === 'json') {

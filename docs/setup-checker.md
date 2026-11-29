@@ -105,6 +105,10 @@ which helps catch misspelled settings. Default `allow` preserves existing behavi
 Keys are case-sensitive; declare every allowed name, including optional ones,
 before enabling this policy. JSON adds `unexpected` with `role`, `key`, and `line`.
 Empty and duplicate checks still apply, and values remain hidden.
+For platform-provided names, add `"extraPrefixes": ["PLATFORM_"]` to the
+policy. Each unique prefix must start with an ASCII letter and end in `_`.
+Only names with a nonempty suffix and matching case are exempt. This exception
+applies only to unexpected findings. `--extras allow` still allows all extras.
 
 ### Direct variable references
 
@@ -276,7 +280,8 @@ preserves local development behavior; `--profile none` overrides a policy file.
 Failures use JSON code `profile`, with the owning key, profile name, and line
 when present. Existing empty/missing/type checks may also report the same key.
 When combining `node-production` with `--extras error`, the example must
-include `NODE_ENV`. If it is absent, both normal checks and template preflight
+include `NODE_ENV` or exempt it with an applicable extra prefix. If neither applies,
+both normal checks and template preflight
 exit with code 2 because no actual file can satisfy both rules.
 
 ### HTTP endpoint rules
