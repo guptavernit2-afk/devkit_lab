@@ -36,7 +36,8 @@ export function loadPolicy(path) {
     stage = 'duplicates';
     if (hasDuplicateKeys(text)) throw new Error();
     stage = 'schema';
-    if (!object(policy) || policy.schemaVersion !== 1 || Object.keys(policy).some(key => !['schemaVersion', 'optional', 'types', 'references', 'extras', 'profile', 'allowed', 'ranges', 'lengths', 'dependsOn', 'exclusive', 'requireAny', 'requiresWhenTrue', 'allowEmpty', 'extraPrefixes'].includes(key))) throw new Error();
+    if (!object(policy) || policy.schemaVersion !== 1 || Object.keys(policy).some(key => !['$schema', 'schemaVersion', 'optional', 'types', 'references', 'extras', 'profile', 'allowed', 'ranges', 'lengths', 'dependsOn', 'exclusive', 'requireAny', 'requiresWhenTrue', 'allowEmpty', 'extraPrefixes'].includes(key))) throw new Error();
+    if (policy.$schema !== undefined && (typeof policy.$schema !== 'string' || !policy.$schema.trim())) throw new Error();
     if (policy.extraPrefixes !== undefined && !validExtraPrefixes(policy.extraPrefixes)) throw new Error();
     if (policy.allowEmpty !== undefined && !validKeyList(policy.allowEmpty, 0)) throw new Error();
     if (policy.exclusive !== undefined && !validKeyGroups(policy.exclusive)) throw new Error();

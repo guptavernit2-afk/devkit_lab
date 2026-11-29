@@ -228,6 +228,14 @@ Run `devkit check --config devkit-policy.json` with this versioned JSON file:
 }
 ```
 
+For editor completion and basic shape checks, add
+`"$schema": "./node_modules/devkit-lab/docs/policy.schema.json"` to your policy
+if the CLI is installed locally. Adjust the path relative to the policy file
+when using a source checkout or subdirectory. The checker treats `$schema` as
+metadata and never reads or fetches it. The [schema](policy.schema.json) covers
+structure. The CLI also checks duplicate keys, declared setting names, rule
+order and combinations.
+
 All fields except `schemaVersion` are optional. Optional/type names must exist in
 `.env.example`. Unknown fields, invalid types, malformed JSON, or unreadable files
 fail with exit 2 without echoing file contents. Files must be UTF-8 (BOM accepted).
