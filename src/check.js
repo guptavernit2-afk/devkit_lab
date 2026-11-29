@@ -196,7 +196,7 @@ export function inspectSettings(exampleText, envText, { optional = [], allowEmpt
   for (const [key, values] of allowed) {
     const type = types.get(key);
     if (!values.some(value => !disallowed.get(key)?.includes(value) && (!type || matchesType(value, type)) && (!ranges.has(key) || withinBounds(Number(value), ranges.get(key))) && (!lengths.has(key) || withinBounds([...value].length, lengths.get(key))))) {
-      throw new CheckInputError('Conflicting policy rules: an allowed-value list has no value matching the disallowed values, type, numeric bounds, and length rules. Align these rules.');
+      throw new CheckInputError('Conflicting policy rules: an allowed-value list has no value that satisfies its value, type, numeric, and length rules. Align these rules.');
     }
   }
   if (profile === 'node-production') {
