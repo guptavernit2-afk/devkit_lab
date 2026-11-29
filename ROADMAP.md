@@ -34,6 +34,9 @@ PR and commit counts are secondary to useful, reliable behavior.
 - Check subprojects from a shared root and validate templates before deployment values exist.
 - Exercise JSON object types, required alternatives, and feature flags in a notifications deployment demo.
 
+The first release adds an installable offline tarball, a local UI, and
+compatibility pilots based on FastAPI deployment and Paperless worker settings.
+
 ## Next, in priority order
 
 1. Exercise the checker against real project setup flows and turn reported gaps
@@ -44,7 +47,7 @@ PR and commit counts are secondary to useful, reliable behavior.
 ## Later, after feedback
 
 - Additional deployment profiles once concrete framework requirements are known.
-- A local visual interface using the same checker, after the CLI is reliable.
+- Policy controls in the local UI when user feedback identifies the highest-value rules.
 
 ## Existing supporting utilities
 
