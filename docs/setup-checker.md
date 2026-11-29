@@ -117,7 +117,8 @@ referenced setting is missing or empty in the actual file. Default `ignore`
 preserves previous behavior. Single-quoted literal values, comments, and
 backslash-escaped references are ignored. Shell variables are never consulted.
 The `unresolved` finding includes only `role`, `key`, and `line`; referenced names
-and surrounding text are omitted. Values are never expanded. This is a direct
+and surrounding text are omitted. With `--explain on`, the hint distinguishes
+missing and blank targets without naming them. Values are never expanded. This is a direct
 presence check without recursive expansion. Unsupported `$NAME` and
 `${NAME:-fallback}` syntax produces a finding. Type rules check literal values,
 not expanded results.
@@ -295,6 +296,15 @@ settings are skipped. Reports include `expected: "http-url"`, never the URL.
 This is syntax validation only: no DNS, HTTP requests, or availability checks.
 Do not use this type for database connection strings or interpolated endpoints.
 
+### Standalone host settings
+
+Use `--types SMTP_HOST:host` or `"types": { "SMTP_HOST": "host" }` when the
+application expects a host separately from its port. The rule accepts ASCII
+hostnames such as `localhost` and `mail.example.test`, an optional trailing
+DNS dot, and bare IPv4/IPv6 addresses. Use the ASCII form of internationalized
+names. It rejects URLs, ports, bracketed or scoped IPs, and malformed numeric
+addresses. No DNS or connection is attempted.
+
 ### Allowed values for project-specific settings
 
 Policy JSON can declare exact choices, for example:
@@ -452,7 +462,9 @@ Empty declarations still fail the empty check. A conflict emits one `exclusive`
 finding per group, with populated `keys` and corresponding declaration `lines`.
 These are names/locations only, not values. Groups must contain at least two
 unique declared keys, cannot repeat in another order, and may contain at most
-one statically required key. CLI optional overrides participate in that check.
+one key required to have a nonblank value. A key permitted to be blank by
+`allowEmpty` can remain required by name. Production profile requirements and
+CLI optional overrides participate in that check.
 Overlapping groups are allowed. This is not an exactly-one rule or a complete
 solver for interactions with dependency rules. All groups are config-only.
 
