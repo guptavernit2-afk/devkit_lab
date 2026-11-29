@@ -6,6 +6,8 @@ Check your project's environment files before running or deploying it. Devkit La
 finds missing settings, blank values, typos, and policy violations without
 printing setting values or contacting the configured services.
 
+**[Try the online demo](https://guptavernit2-afk.github.io/devkit_lab/)** without installing anything. Checks run in your browser.
+
 ## Try it in a minute
 
 Requires Node.js 22 or later. The source checkout needs no dependency install.
