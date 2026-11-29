@@ -19,6 +19,7 @@ jobs:
       - run: npm run test:demo
       - run: npm run test:deployment
       - run: npm run test:package
+      - run: npm run build:demo
 
   package-windows:
     runs-on: windows-latest
