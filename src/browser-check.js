@@ -20,9 +20,11 @@ export function checkBrowserInput({ example, actual, overlay, strict, references
     extras: strict === true,
     references: references === true,
     explain: true,
+    includeTemplateLocations: true,
   });
   const findings = explainFindings(report.findings).map(finding => ({
     code: finding.code, role: finding.role, key: finding.key, line: finding.line, lines: finding.lines,
+    templateLine: finding.templateLine,
     message: findingMessage(finding), hint: browserHint(finding),
   }));
   return { required: report.required, findings };

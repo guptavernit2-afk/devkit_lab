@@ -18,8 +18,8 @@ Catch environment configuration mistakes before an app starts. Devkit Lab compar
 
 ### Try the browser
 
-1. Open the inspector. In the built-in example, both declarations of `PORT` are valid on their own. Together they make the settings ambiguous. Click **lines 1, 2** to see both declarations, or **Template line 3** to see why `MODE` is required.
-2. Switch **With mistakes** to **Corrected**. The three findings clear. Select **Your files** to compare your own template and base settings, plus an optional override.
+1. Open the inspector. In the built-in example, both declarations of `PORT` are valid on their own. Together they make the settings ambiguous. Both `PORT` lines are highlighted when the example opens. Select the `MODE` finding to highlight line 3 of the template.
+2. Compare **With mistakes** and **Corrected** side by side. Select **Corrected** to see the passing report. On a phone, tap a finding for its source excerpt or **Show files** for the full comparison. Select **Check my files** to compare your own template and base settings, plus an optional override.
 3. Select **Check settings**. Each finding identifies the file role, its filename, the affected key or declaration, and a suggested fix. Removing an override or changing a check option clears the previous result.
 
 The browser accepts UTF-8 files up to **256 KiB each**. Selected files are read in memory on your device. The host serves static assets, including the typeface. After load, checks make zero network requests. Reports omit setting values but can reveal key names, filenames, and source locations. [Browser guide](docs/setup-ui.md) · [Multi-file verification report](docs/browser-verification.md)
@@ -53,7 +53,7 @@ To use the inspector locally, run `node bin/devkit.js ui` and open the loopback 
 
 ### Install the release in another project
 
-Download `devkit-lab-0.2.0.tgz` into your app directory, then install the local file. The package includes the CLI and the same browser inspector served on Vercel and GitHub Pages. The release includes `SHA256SUMS.txt` for verifying the download. [v0.2.0 release and downloads](https://github.com/guptavernit2-afk/devkit_lab/releases/tag/v0.2.0)
+Download `devkit-lab-0.2.0.tgz` into your app directory, then install the local file. The package includes the CLI and the browser inspector as shipped in v0.2.0. The live demo follows `main`. The release includes `SHA256SUMS.txt` for verifying the download. [v0.2.0 release and downloads](https://github.com/guptavernit2-afk/devkit_lab/releases/tag/v0.2.0)
 
 ```sh
 npm install --save-dev --offline ./devkit-lab-0.2.0.tgz

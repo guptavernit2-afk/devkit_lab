@@ -90,13 +90,36 @@ try {
   await delay(250);
   const initialRequests = requests;
   await layouts();
-  const locations = await page(() => [...document.querySelectorAll('#findings a')].map(link => {
-    link.click();
-    return [document.activeElement.id, document.querySelectorAll('.code-line.marked').length];
-  }));
-  assert.deepEqual(locations, [['settings-1', 2], ['template-3', 1], ['settings-3', 1]]);
-  await page(() => { const s = document.querySelector('#scenario'); s.value = 'fixed'; s.dispatchEvent(new Event('change')); });
+  const marked = () => page(() => [...document.querySelectorAll('#sample .marked')].map(row => row.id));
+  assert.deepEqual(await marked(), ['settings-1', 'settings-2']);
+  assert.ok(await page(() => {
+    const left = document.querySelector('#sample-env').getBoundingClientRect();
+    const right = document.querySelector('#sample-fixed').getBoundingClientRect();
+    return left.width > 0 && right.width > 0 && left.right <= right.left && Math.abs(left.top - right.top) < 1;
+  }), 'Both example settings files should be visible next to one another');
+  await page(() => document.querySelectorAll('.finding-choice')[1].focus());
+  for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: ' ', code: 'Space', windowsVirtualKeyCode: 32, text: type === 'keyDown' ? ' ' : '' });
+  assert.deepEqual(await marked(), ['template-3']);
+  assert.ok(await page(() => document.activeElement.matches('.finding-choice[aria-pressed=true]')));
+  await send('Emulation.setDeviceMetricsOverride', { width: 320, height: 750, deviceScaleFactor: 1, mobile: true });
+  await page(() => document.querySelectorAll('.finding-choice')[2].click());
+  assert.deepEqual(await marked(), ['settings-3']);
+  const mobile = await page(() => {
+    const snippet = document.querySelector('#selected-source');
+    return [snippet.offsetHeight > 0, snippet.parentElement.querySelector('.finding-key').textContent,
+      snippet.querySelector('.excerpt-number').textContent, snippet.querySelector('.excerpt-code').textContent,
+      document.querySelector('.compare-code').offsetHeight, document.documentElement.scrollWidth];
+  });
+  assert.deepEqual(mobile, [true, 'MAIL_HOST', '3', 'MAIL_HOST=', 0, 320]);
+  await page(() => document.querySelector('#fixed').click());
   assert.equal(await state(), 'pass');
+  assert.deepEqual(await marked(), []);
+  assert.equal(await page(() => document.querySelector('#selected-source') !== null), false);
+  await page(() => document.querySelector('#toggle-source').click());
+  assert.ok(await page(() => document.querySelector('#sample-fixed').offsetHeight > 0 && document.querySelector('#sample-fixed').textContent.includes('MODE=dev')));
+  await page(() => { document.querySelector('#toggle-source').click(); document.querySelector('#broken').click(); });
+  assert.deepEqual(await marked(), ['settings-1', 'settings-2']);
+  await layouts();
   await page(() => { document.querySelector('#files-mode').click(); document.querySelector('#options').open = true; });
   const doc = (await send('DOM.getDocument')).root.nodeId;
   const inputs = {};
@@ -121,13 +144,14 @@ try {
       }
     }, !!item.strict, !!item.references);
     assert.equal(await state(), 'idle', item.name + ' must clear the previous report');
+    assert.equal(await page(() => document.querySelector('#selected-source') !== null), false);
     await page(() => document.querySelector('#run').click());
     const result = await waitForState(['error', 'pass', 'findings']);
     const report = await page(() => ({
       text: document.querySelector('.results').innerText,
       detail: document.querySelector('#detail').textContent,
       rows: [...document.querySelectorAll('#findings li')].map(row => ({
-        kind: row.querySelector('.kind').textContent, key: row.querySelector('h4').textContent,
+        kind: row.querySelector('.kind').textContent, key: row.querySelector('.finding-key').textContent,
         role: row.querySelector('.file-role').textContent, name: row.querySelector('.file-name').textContent,
         lines: (row.querySelector('.line-range')?.textContent ?? '').replace(/^lines? /, ''),
       })),
@@ -153,6 +177,27 @@ try {
       assert.equal(result, item.expected.length ? 'findings' : 'pass', item.name);
       const rows = report.rows.map(r => [r.kind, r.key, r.role, r.lines]);
       assert.deepEqual(rows.sort(), item.expected.slice().sort(), item.name);
+    }
+    for (const [index, row] of report.rows.entries()) {
+      const selected = await page(index => {
+        const button = document.querySelectorAll('.finding-choice')[index];
+        button.click();
+        const snippet = button.parentElement.querySelector('#selected-source');
+        return {
+          pressed: document.querySelectorAll('.finding-choice[aria-pressed=true]').length,
+          caption: snippet.querySelector('.preview-caption').textContent,
+          numbers: [...snippet.querySelectorAll('.excerpt-number')].map(node => node.textContent),
+          code: [...snippet.querySelectorAll('.excerpt-code')].map(node => node.textContent),
+          text: snippet.textContent,
+          report: document.querySelector('.results').textContent,
+        };
+      }, index);
+      assert.equal(selected.pressed, 1);
+      assert.equal(selected.caption, row.name + ' · Values hidden');
+      assert.deepEqual(selected.numbers, row.lines ? row.lines.replace('…', '').split(', ') : []);
+      for (const text of selected.code) assert.equal(text, row.kind === 'Syntax' ? 'Invalid declaration' : row.key + '=…');
+      if (!row.lines) assert.match(selected.text, /No declarations to highlight/);
+      assert.doesNotMatch(selected.report, /private-probe|BAD TEMPLATE|BAD SETTINGS|BAD OVERRIDE/);
     }
     if (item.removeAndRecheck) {
       await page(() => document.querySelector('#remove-overlay').click());

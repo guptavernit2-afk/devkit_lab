@@ -1,7 +1,7 @@
 # Multi-file browser verification
 
-Fourteen combinations of temporary files went through the browser's file
-inputs. Four clean configurations passed, eight produced the expected
+Fifteen combinations of temporary files went through the browser's file
+inputs. Four clean configurations passed, nine produced the expected
 findings, and two produced the expected input errors. Checks made zero network
 requests after the initial page load. The private test value stayed out of the report.
 
@@ -13,7 +13,8 @@ requests after the initial page load. The private test value stayed out of the r
 | Worker template, settings, and faulty override | Override reports duplicate `MODE` on lines 1 and 3, blank `QUEUE` on line 2, and unexpected `EXTRA` on line 4 |
 | Worker with corrected override | Pass |
 | Duplicate in base with a clean override | Duplicate `PORT` stays attributed to base lines 1 and 2 |
-| Case mismatch with strict keys | Missing `API_KEY` and unexpected `api_key` on settings line 1 |
+| Case mismatch with strict keys | Missing `API_KEY` points to template line 1 and unexpected `api_key` points to settings line 1 |
+| Missing key after a quoted multiline value | `TOKEN` points to its declaration on template line 4, skipping text inside the quoted value |
 | Malformed line 2 in all three files | Three syntax findings, one for each filename |
 | Cycle introduced by an override | Both cycle members reported on their respective override lines |
 | UTF-8 BOM, CRLF, quoted multiline value, and accented text | Pass |
@@ -34,12 +35,14 @@ requests after the initial page load. The private test value stayed out of the r
   error on the same line number.
 - Rendering all duplicate line numbers at once made one finding roughly
   2,349 CSS pixels tall on the previous desktop UI. On the same 1,240-pixel
-  viewport the updated desktop row measured 123 pixels. Expanding it returns
+  viewport the updated desktop row measured 118 pixels. Expanding it returns
   the entire ordered list.
 
-The sample inspector links findings to the relevant source lines. The two
-`PORT` declarations highlight together. The missing `MODE` link jumps to the
-template. The corrected sample passes.
+Selecting the duplicate `PORT` finding highlights both settings lines. Keyboard
+selection of the missing `MODE` highlights its template declaration. At 320 CSS
+pixels, the selected finding shows the excerpt inline. Both sample files are
+available through **Show files**. Selecting **Corrected** clears the findings
+and highlights. The file-based checks exercise each finding's masked preview.
 
 ## Reproduce
 

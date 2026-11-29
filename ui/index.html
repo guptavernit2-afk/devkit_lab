@@ -32,18 +32,26 @@
         <fieldset class="modes">
           <legend class="visually-hidden">Input source</legend>
           <label><input id="demo" type="radio" name="mode" checked><span>Example</span></label>
-          <label><input id="files-mode" type="radio" name="mode"><span>Your files</span></label>
+          <label><input id="files-mode" type="radio" name="mode"><span>Check my files</span></label>
         </fieldset>
-        <label class="scenario" id="scenario-control" for="scenario">Configuration
-          <select id="scenario"><option value="broken">With mistakes</option><option value="fixed">Corrected</option></select>
-        </label>
       </div>
-      <div class="workspace">
+      <div class="workspace" id="panes">
         <section class="sources" aria-labelledby="inputs-title">
-          <header class="pane-head"><h2 id="inputs-title">Source files</h2><a class="jump" href="#results-title">View report</a></header>
+          <header class="pane-head"><h2 id="inputs-title">Source files</h2><button type="button" id="toggle-source" aria-expanded="false" aria-controls="sample">Show files</button><a class="jump" href="#results-title">View report</a></header>
           <div id="sample">
             <section class="source-file"><header><h3>.env.example</h3><span>Template</span></header><pre><code id="sample-template"></code></pre></section>
-            <section class="source-file"><header><h3>.env</h3><span>Settings</span></header><pre><code id="sample-env"></code></pre></section>
+            <section class="source-file comparison">
+              <header><h3>.env</h3><span>Compare settings</span></header>
+              <fieldset class="variants">
+                <legend class="visually-hidden">Choose an example to inspect</legend>
+                <label><input type="radio" id="broken" name="scenario" checked><span>With mistakes</span></label>
+                <label><input type="radio" id="fixed" name="scenario"><span>Corrected</span></label>
+              </fieldset>
+              <div class="compare-code">
+                <pre aria-label="Settings with mistakes"><code id="sample-env"></code></pre>
+                <pre aria-label="Corrected settings"><code id="sample-fixed"></code></pre>
+              </div>
+            </section>
           </div>
           <form id="check-form" hidden>
             <p class="limit">UTF-8 files · 256 KiB per file</p>
