@@ -3,7 +3,10 @@
 The repository runs [setup-demo.yml](../.github/workflows/setup-demo.yml) on push
 and pull requests. It needs read-only repository permissions and no secrets or
 package downloads beyond the Node runtime. It checks our dummy corrected file
-passes and our broken file fails with exactly the intended findings.
+passes and our broken file fails with exactly the intended findings. It also
+runs `npm run test:package` on Linux and Windows with Node 22. The package test
+installs the tarball offline in a temporary project and checks npm's Unix
+symlink and Windows command shim in their respective environments.
 
 Run the same integration example locally:
 
