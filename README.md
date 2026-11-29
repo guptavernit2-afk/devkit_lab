@@ -1,26 +1,31 @@
 # Devkit Lab
 
-[![Toolkit checks](https://github.com/guptavernit2-afk/devkit_lab/actions/workflows/ci.yml/badge.svg)](https://github.com/guptavernit2-afk/devkit_lab/actions/workflows/ci.yml)
+Catch environment configuration mistakes before an app starts. Devkit Lab compares the keys your project expects with the settings it will actually use, including a deployment override. The browser inspector shows where to edit. The CLI runs the same validation engine in a terminal or a CI job.
 
-Devkit Lab compares an app’s `.env` file with its template. It points out the
-key and line to fix before you start the app or deploy it. The browser demo
-runs on your device, and the CLI can run the same checks in CI.
+[![Node.js 22 or later](https://img.shields.io/badge/Node.js-22%2B-305841)](package.json)
+[![Latest GitHub release](https://img.shields.io/github/v/release/guptavernit2-afk/devkit_lab?label=release&color=385b88)](https://github.com/guptavernit2-afk/devkit_lab/releases/latest)
+[![Toolkit checks](https://github.com/guptavernit2-afk/devkit_lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/guptavernit2-afk/devkit_lab/actions/workflows/ci.yml)
+[![Setup checker integration](https://github.com/guptavernit2-afk/devkit_lab/actions/workflows/setup-demo.yml/badge.svg?branch=main)](https://github.com/guptavernit2-afk/devkit_lab/actions/workflows/setup-demo.yml)
 
-**[Open the live checker on Vercel](https://devkit-lab-beta.vercel.app/)** ·
-[GitHub Pages mirror](https://guptavernit2-afk.github.io/devkit_lab/) ·
-[Documentation](docs/README.md)
+**[Open the live inspector](https://devkit-lab-beta.vercel.app/)** · [GitHub Pages mirror](https://guptavernit2-afk.github.io/devkit_lab/) · [Download the CLI](https://github.com/guptavernit2-afk/devkit_lab/releases/latest)
 
-The demo opens on three mistakes. Find the repeated `PORT`, the missing
-`MODE`, and the blank `MAIL_HOST`. Switch **With mistakes** to **Corrected**
-to see the changes that make the check pass. Select **Your files** to try your own.
+![Devkit Lab comparing a sample template and settings file, with fixes for a duplicate port, missing mode, and blank mail host](docs/images/setup-ui.png)
 
-![The example template, numbered settings, and three findings with locations and fix hints](docs/images/setup-ui.png)
+[Quick start](#quick-start) · [Checks](#what-it-checks) · [CLI options](#cli-options) · [Policies](#project-policies) · [Reports and CI](#reports-and-ci) · [Architecture](#architecture) · [Development](#development-and-deployment)
 
-See the [multi-file verification report](docs/browser-verification.md) for the tested inputs, expected findings, and browser coverage.
+## Quick start
 
-## Run your first CLI check
+### Try the browser
 
-Use Node.js 22 or later. From a source checkout, the checker needs no dependency install.
+1. Open the inspector. In the built-in example, both declarations of `PORT` are valid on their own. Together they make the settings ambiguous. Click **lines 1, 2** to see both declarations, or **Template line 3** to see why `MODE` is required.
+2. Switch **With mistakes** to **Corrected**. The three findings clear. Select **Your files** to compare your own template and base settings, plus an optional override.
+3. Select **Check settings**. Each finding identifies the file role, its filename, the affected key or declaration, and a suggested fix. Removing an override or changing a check option clears the previous result.
+
+The browser accepts UTF-8 files up to **256 KiB each**. Selected files are read in memory on your device. The host serves static assets, including the typeface. After load, checks make zero network requests. Reports omit setting values but can reveal key names, filenames, and source locations. [Browser guide](docs/setup-ui.md) · [Multi-file verification report](docs/browser-verification.md)
+
+### Run the CLI from source
+
+Use **Node.js 22 or later**. A source checkout has no third-party runtime dependencies.
 
 ```sh
 git clone https://github.com/guptavernit2-afk/devkit_lab.git
@@ -28,7 +33,7 @@ cd devkit_lab
 node bin/devkit.js check --root examples/setup --env broken.env
 ```
 
-The included fixture produces these findings and exits with code 1.
+The command exits with code 1. These are the three findings from the committed fixture.
 
 ```text
 DUPLICATE env: DEBUG (lines 3, 4)
@@ -36,103 +41,178 @@ MISSING env: EMAIL_API_KEY
 EMPTY env: DATABASE_URL (line 2)
 ```
 
-Change `broken.env` to `ready.env` and rerun. All three required settings pass
-and the process exits with code 0. To use your own project, point `--root` at
-its directory. The default filenames are `.env.example` and `.env`.
+Run the corrected fixture for a passing report, then point `--root` at your own project.
 
 ```sh
+node bin/devkit.js check --root examples/setup --env ready.env
 node bin/devkit.js check --root ../my-app --explain on
 ```
 
-For a local UI, run `node bin/devkit.js ui` and open the loopback address
-it prints. To install the CLI in another project, download the tarball from
-[the latest release](https://github.com/guptavernit2-afk/devkit_lab/releases/latest)
-or build one with `npm pack`. For the v0.1.0 tarball, run
-`npm install --save-dev --offline ./devkit-lab-0.1.0.tgz` and use
-`devkit check` in your npm scripts.
+To use the inspector locally, run `node bin/devkit.js ui` and open the loopback address it prints. Stop it with Ctrl+C.
 
-## Choose an interface
+### Install the release in another project
 
-| Task | Browser | CLI |
+Download the tarball into your app directory and install the local file. npm scripts in that project can then use `devkit check`. The v0.1.0 archive contains the CLI and the earlier loopback UI. The updated inspector runs on both public hosts and in the current source checkout. [v0.1.0 release and tarball](https://github.com/guptavernit2-afk/devkit_lab/releases/tag/v0.1.0)
+
+```sh
+npm install --save-dev --offline ./devkit-lab-0.1.0.tgz
+npm exec --offline -- devkit check --explain on
+```
+
+To package the current source yourself, run `npm pack` from this repository and install the resulting tarball in your project.
+
+## What it checks
+
+| Check | Behavior | Interface |
 | --- | --- | --- |
-| Find missing, blank, duplicate, and malformed settings | Yes | Yes |
-| Apply an override file, flag extra keys, check variable references | Yes | Yes |
-| Locate a problem and read a fix hint | In the report | `--explain on` |
-| Enforce types, ranges, dependencies, and blocked placeholders | — | JSON policy |
-| Check a template before deployment values exist | — | `--template-only on` |
-| Use results in CI | — | Text, JSON, Markdown, GitHub annotations, JUnit XML |
+| Required settings | Flags absent keys and blank or whitespace-only values. Empty template placeholders are valid. | Browser and CLI |
+| Declarations | Finds malformed lines, unterminated quotes, duplicate keys, and an empty template. Duplicates retain their declaration lines. | Browser and CLI |
+| Overlays | One override can replace base settings. Syntax and duplicate findings stay attached to the file where they occurred. | Browser and CLI |
+| Unexpected keys | Optionally flags names outside the template. When a missing and unexpected key differ only in case, fix hints can connect them. | Browser and CLI |
+| References | Optionally checks direct `${NAME}` references for missing or blank targets, cycles, and unsupported syntax. | Browser and CLI |
+| Project rules | Enforces declared types, bounds, value lists, companion settings, alternative groups, and production conventions. | CLI |
+| Template-only validation | Checks the example and policy before a deployment file is available. | CLI |
+| Automation | Returns a process exit code and a text, JSON, Markdown, GitHub, or JUnit report. | CLI |
 
-A passing check covers the selected files and rules. Service connectivity,
-credential validity, and application startup require a separate runtime check.
-Browser files stay in memory and reports omit setting values. Reports can
-still contain your project's key names.
+Names are case-sensitive. The parser accepts comments, `export`, quoted multiline values, and UTF-8 with a leading BOM. Single quotes preserve literal text. The checker reads files without editing them, consulting shell variables, expanding references, or executing declarations. A passing report covers the selected file contract. Starting the app, connecting to a database, and checking real credentials are separate runtime tests. [File syntax and rule reference](docs/setup-checker.md)
+
+## CLI options
+
+Run `node bin/devkit.js check --help` from a checkout or `devkit check --help` from a project npm script.
+
+| Option | How to use it |
+| --- | --- |
+| `--root <dir>` | Resolve relative input and policy paths under an app or monorepo subdirectory. Defaults to the working directory. |
+| `--example <path>`, `--env <path>` | Choose the template and base file. Defaults are `.env.example` and `.env`. |
+| `--overlay <path>` | Add one deployment override. Pass `-` to exactly one of the three file options to read that input from stdin. |
+| `--config <path>` | Load a versioned JSON policy. The checker reads it only when explicitly selected. |
+| `--optional <keys>`, `--types <rules>` | Use comma-separated names or `KEY:TYPE` rules. An explicit flag replaces its corresponding policy list. Pass `-` to clear that list. |
+| `--extras allow\|error`, `--references ignore\|check` | Extra keys are allowed and reference checks are off by default. |
+| `--profile none\|node-production` | Opt into the documented Node production conventions. The default is `none`. |
+| `--template-only on\|off` | Validate the template and policy alone. Omit `--env` and `--overlay` in this mode. |
+| `--explain on\|off`, `--format <name>` | Enable fix hints or choose the output format. The defaults are hints off and plain text. |
+
+## Project policies
+
+A policy describes your app's configuration contract using names and rules. For example, the service fixture permits a missing analytics key, checks its port and endpoint, and restricts log levels. Here is its complete policy. [Service fixture](examples/service/policy.json)
+
+```json
+{
+  "schemaVersion": 1,
+  "optional": ["ANALYTICS_KEY"],
+  "types": { "DEBUG": "boolean", "PORT": "port", "API_URL": "http-url" },
+  "allowed": { "LOG_LEVEL": ["debug", "info", "warn", "error"] },
+  "references": "check",
+  "extras": "error",
+  "profile": "node-production"
+}
+```
+
+```sh
+node bin/devkit.js check --root examples/service --env ready.env --config policy.json --explain on
+```
+
+| Policy fields | Purpose |
+| --- | --- |
+| `optional`, `allowEmpty` | Allow an absent key or a deliberately blank value. These are independent choices. |
+| `types` | Supports `boolean`, `port`, `integer`, `duration`, `host`, `http-url`, `redis-url`, `json`, `json-object`, and `json-array`. |
+| `allowed`, `disallowed` | Permit exact choices or block known dummy/default values. Keep actual secrets out of policy files. |
+| `ranges`, `lengths` | Apply inclusive numeric bounds or Unicode code-point length limits. |
+| `dependsOn`, `requiresWhenTrue` | Require companion settings when a trigger is populated or a flag is true. |
+| `requireAny`, `exclusive` | Require at least one populated key, or permit at most one, in a group. |
+| `extras`, `extraPrefixes`, `references` | Control unexpected names, platform-specific prefix exceptions, and direct reference checks. |
+| `profile`, `schemaVersion`, `$schema` | Select a profile, declare policy version 1, and optionally enable editor completion with the supplied schema. |
+
+For a layered example, the command below first reads shared defaults and then applies a deployment override. The broken fixture reports an invalid origins list, a timeout without units, and a missing mail host. Substitute `ready.env` for `broken.env` to see the corrected deployment. [Walkthrough](docs/layered-deployment.md) · [Policy schema](docs/policy.schema.json)
+
+```sh
+node bin/devkit.js check --root examples/layered --config policy.json --env defaults.env --overlay broken.env --explain on
+```
+
+## Reports and CI
+
+| Exit code | Meaning | Action |
+| --- | --- | --- |
+| `0` | The selected check passed | Check the reported scope before using it as a deployment gate. |
+| `1` | Settings findings were emitted | Read the report, fix the inputs, and rerun. |
+| `2` | Arguments, file input, or policy prevented a valid check | Read stderr. JSON mode leaves stdout empty. |
+
+Choose `--format text` for terminal use, `markdown` for a review table, `github` for Actions annotations, or `junit` for a test dashboard. For a script, `--format json` emits one versioned object. The corrected basic fixture produces this report.
+
+```json
+{ "schemaVersion": 1, "status": "pass", "required": 3, "issueCount": 0, "findings": [] }
+```
+
+A template-only JSON report adds `"scope": "template"`. A layered report adds `"layers": ["env", "overlay"]`. Individual findings include a code, a role and, where applicable, a key, source lines, and an optional fix hint.
+
+In a GitHub Actions job that has checked out this repository and set up Node, this step checks the committed template and policy using public fixtures. For a deployment job, run the full check against candidate settings supplied by your deployment system. Preserve the exit code when saving a report. [CI guide](docs/ci.md)
+
+```yaml
+- name: Check the notifications template
+  run: node bin/devkit.js check --root examples/deployment/notifications --config policy.json --template-only on --format github
+```
 
 ## Architecture
 
-Both interfaces call `inspectSettings` in [src/settings.js](src/settings.js).
-It parses declarations and tracks their source lines. If an override is
-present, its declarations take precedence over the base file for value checks.
-Duplicate and syntax findings still point to the file where they occurred.
-
 ```mermaid
 flowchart TD
-    browser["Browser: sample or selected files"] --> adapter["Browser adapter and fix hints"]
-    cli["Node CLI: files or stdin"] --> command["CLI options and policy loader"]
-    adapter --> engine["Shared dotenv parser and rule checks"]
-    command --> engine
-    engine --> findings["Findings with codes, keys and source locations"]
-    findings --> ui["Browser report"]
-    findings --> reports["CLI formatters and exit status"]
+    B["Browser File API or built-in example"] --> BA["Browser adapter"]
+    C["Node CLI: files or stdin"] --> CL["Options and JSON policy loader"]
+    BA --> E["Shared parser and rule engine"]
+    CL --> E
+    E --> F["Findings: code, role, key and source lines"]
+    F --> U["Browser report with fix hints"]
+    F --> R["CLI formatter and exit status"]
 ```
 
-The browser receives static assets, then reads selected files with the File
-API. There is no upload endpoint. The CLI reads from disk or stdin, applies
-the policy, and returns **0** for a clean report, **1** for findings, or
-**2** for a check input or policy error. The browser and CLI use the same
-rule implementation with the options available in each interface.
+Both interfaces call `inspectSettings`. It parses each input independently and retains its declaration lines. The effective settings combine base and override values. Rules inspect those values in memory, and the adapters receive findings suitable for display. This lets a base file keep a duplicate finding even when an override supplies the final value. [Shared checker](src/settings.js) · [Browser adapter](src/browser-check.js) · [CLI adapter](src/check.js)
+
+## Examples and supporting tools
+
+| Try this | What it demonstrates |
+| --- | --- |
+| [Service onboarding](docs/service-onboarding.md) | A Node service with typed endpoints, production conventions, piped input, and six deliberate mistakes |
+| [Background worker](docs/worker-setup.md) | Worker counts, bounds, authentication alternatives, and Markdown reports |
+| [Notifications deployment](docs/deployment-setup.md) | Template-only checks, conditional email settings, and optional credentials |
+| [API and worker compatibility pilots](docs/pilots.md) | FastAPI default-secret placeholders and a Paperless Redis broker URL, tested with dummy files derived from their settings contracts |
+
+The CLI also includes `json` for formatting and validation, `url` for component and form encoding, `time` for Unix/UTC conversion, `base64` for UTF-8 text, `hash` for SHA-256, and `uuid` for UUID generation. Run `node bin/devkit.js --help` to list commands or pass `--help` to an individual command. [Toolkit reference](docs/toolkit.md)
 
 ## Repository map
 
-| Path | Responsibility |
+| Location | Contents |
 | --- | --- |
-| [bin/](bin/) | CLI command dispatch and process exit |
-| [src/](src/) | Parser, rule checks, policy validation, report formatters, and loopback UI server |
-| [ui/](ui/) | HTML, CSS, and browser interaction |
-| [examples/](examples/) | Broken and passing setup, deployment, API, and worker fixtures with dummy values |
-| [test/](test/) | Regression tests for parsing, policies, reporting, packaging paths, and examples |
-| [scripts/](scripts/) | Static demo build, offline package verification, and integration checks |
-| [docs/](docs/README.md) | User guides, CI recipes, compatibility pilots, and the policy schema |
-| [.github/](.github/) | Pull request and issue templates, CI, and Pages deployment |
+| [bin/](bin/) | CLI entry point and command dispatch |
+| [src/](src/) | Dotenv parser, validation engine, policies, report formatters, browser adapter and loopback server |
+| [ui/](ui/) | Inspector HTML, CSS, interactions, and locally served typeface |
+| [examples/](examples/) | Committed dummy templates, policies, and passing and failing inputs |
+| [test/](test/) | Node regression tests for checker behavior, report contracts, and examples |
+| [scripts/](scripts/) | Static build, real-browser file tests, offline package checks, and integration fixtures |
+| [docs/](docs/README.md) | Detailed guides, verification report, compatibility pilots, and policy schema |
+| [.github/](.github/) | CI and deployment workflows, issue and pull request templates |
 
-## Build and deployment
+## Development and deployment
+
+| Command | What it verifies or produces |
+| --- | --- |
+| `npm test` | Complete Node test suite |
+| `npm run test:browser` | Fourteen real-file combinations in Chrome or Edge, including overlay removal, duplicate locations, private values and responsive layouts. Use `CHROME_BIN` for a nonstandard executable path. |
+| `npm run test:package` | Builds a tarball, installs it offline in a temporary consumer, and exercises passing and failing checks. |
+| `npm run test:demo`, `test:service`, `test:worker`, `test:deployment`, `test:layered` | Focused fixture walkthroughs. Run each script with `npm run`. |
+| `npm run build:demo` | Creates an allowlisted static site in `dist/demo/` for a domain root or a repository subpath. |
 
 ```mermaid
 flowchart LR
-    pr["Pull request"] --> ci["Tests on Linux and Windows"]
-    pr --> integration["Fixture checks, package checks and static build"]
-    ci --> merge["Reviewed merge to main"]
-    integration --> merge
-    merge --> vercel["Vercel Git integration"]
-    merge --> pages["GitHub Pages workflow"]
-    vercel --> primary["Vercel demo"]
-    pages --> mirror["Pages mirror"]
+    PR["Pull request"] --> T["Node 22/24 tests on Linux and Windows"]
+    PR --> I["Browser, fixtures, package and build checks"]
+    T --> M["Reviewed merge to main"]
+    I --> M
+    M --> V["Vercel Git deployment"]
+    M --> P["GitHub Actions Pages deployment"]
 ```
 
-Both hosts run `npm run build:demo` and serve the allowlisted files in
-`dist/demo/`. The Vercel project tracks `main`; its build configuration is in
-[vercel.json](vercel.json). GitHub uploads the same output from the
-[Pages workflow](.github/workflows/pages.yml).
+Both public hosts serve the same static build. The loopback UI serves the same asset list from a checkout or current package. The bundled Geist typeface includes its upstream license. [Vercel configuration](vercel.json) · [Pages workflow](.github/workflows/pages.yml) · [Font license](ui/Geist-OFL.txt)
 
-```sh
-npm test
-npm run test:package
-npm run build:demo
-```
+For release history, planned work, or a contribution, see the [release notes](docs/release-notes.md), [roadmap](ROADMAP.md), and [contributing guide](CONTRIBUTING.md). Include a minimal dummy configuration when reporting a checker issue.
 
-## Explore further
-
-- Configure a service-specific policy with the [checker guide](docs/setup-checker.md).
-- Trace a broken override through a [layered deployment](docs/layered-deployment.md).
-- See how FastAPI and Paperless settings informed two [compatibility pilots](docs/pilots.md).
-- Add a deployment gate with the [CI guide](docs/ci.md).
-- For project direction or a proposed fix, see the [roadmap](ROADMAP.md) and [contributing guide](CONTRIBUTING.md).
+**Topics** · [dotenv](https://github.com/topics/dotenv) · [environment-variables](https://github.com/topics/environment-variables) · [configuration-validation](https://github.com/topics/configuration-validation) · [cli](https://github.com/topics/cli) · [nodejs](https://github.com/topics/nodejs) · [continuous-integration](https://github.com/topics/continuous-integration)

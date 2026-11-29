@@ -99,4 +99,4 @@ and Node's built-in APIs, with no third-party runtime dependencies.
 
 GitHub Actions runs the suite on Windows and Linux with Node.js 22 and 24.
 
-See [ROADMAP.md](ROADMAP.md) for prioritized next steps.
+See [roadmap](../ROADMAP.md) for prioritized next steps.
