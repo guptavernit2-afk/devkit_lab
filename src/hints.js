@@ -54,7 +54,14 @@ export function explainFindings(findings) {
   return findings.map(finding => ({ ...finding, hint: finding.hint ?? caseHints.get(finding) ?? findingHint(finding) }));
 }
 
+const referenceHints = {
+  missing: 'Declare the missing referenced settings in the actual configuration. Shell variables are ignored.',
+  blank: 'Fill in the referenced settings that are blank. A declaration alone cannot supply a reference.',
+  'missing-and-blank': 'Add missing referenced settings and fill in the blank ones. Shell variables are ignored.',
+};
+
 export function findingHint(finding, reason) {
+  if (finding.code === 'unresolved' && reason) return referenceHints[reason] ?? hints.unresolved;
   if (finding.code === 'invalid' && reason) return invalidHints[reason] ?? hints.invalid;
   return finding.code === 'type' ? typeHints[finding.expected] ?? 'Check the declared type rule.'
     : hints[finding.code] ?? 'Review the project policy and checker documentation.';

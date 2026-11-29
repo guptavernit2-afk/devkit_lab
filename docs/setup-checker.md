@@ -113,7 +113,8 @@ referenced setting is missing or empty in the actual file. Default `ignore`
 preserves previous behavior. Single-quoted literal values, comments, and
 backslash-escaped references are ignored. Shell variables are never consulted.
 The `unresolved` finding includes only `role`, `key`, and `line`; referenced names
-and surrounding text are omitted. Values are never expanded. This is a direct
+and surrounding text are omitted. With `--explain on`, the hint distinguishes
+missing and blank targets without naming them. Values are never expanded. This is a direct
 presence check without recursive expansion. Unsupported `$NAME` and
 `${NAME:-fallback}` syntax produces a finding. Type rules check literal values,
 not expanded results.

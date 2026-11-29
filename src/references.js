@@ -33,6 +33,18 @@ export function cycleMembers(settings) {
   }
   return cyclic;
 }
+export function unresolvedReferenceKind(references, settings) {
+  let missing = false;
+  let blank = false;
+  for (const name of references) {
+    const target = settings.get(name);
+    if (!target) missing = true;
+    else if (!target.value.trim()) blank = true;
+    if (missing && blank) return 'missing-and-blank';
+  }
+  return missing ? 'missing' : blank ? 'blank' : undefined;
+}
+
 // Only ${NAME} is supported. Literal dollars and escaped tokens are harmless.
 export function inspectReferences(value) {
   const references = [];

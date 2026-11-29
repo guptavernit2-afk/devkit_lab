@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { cycleMembers, inspectReferences } from './references.js';
+import { cycleMembers, inspectReferences, unresolvedReferenceKind } from './references.js';
 import { loadPolicy } from './policy.js';
 import { settingTypes, matchesType } from './types.js';
 import { validChoices } from './allowed.js';
@@ -239,8 +239,11 @@ export function inspectSettings(exampleText, envText, { optional = [], allowEmpt
     if (references && entry.unsupported) findings.push({ code: 'unsupported-reference', role: 'env', key, line: entry.lines.at(-1) });
     if (cycles.has(key)) findings.push({ code: 'cycle', role: 'env', key, line: entry.lines.at(-1) });
     if (extras && !example.settings.has(key)) findings.push({ code: 'unexpected', role: 'env', key, line: entry.lines.at(-1) });
-    if (references && entry.references.some(name => !actual.settings.get(name)?.value.trim())) {
-      findings.push({ code: 'unresolved', role: 'env', key, line: entry.lines.at(-1) });
+    const unresolved = references && unresolvedReferenceKind(entry.references, actual.settings);
+    if (unresolved) {
+      const finding = { code: 'unresolved', role: 'env', key, line: entry.lines.at(-1) };
+      if (explain) finding.hint = findingHint(finding, unresolved);
+      findings.push(finding);
     }
     if (!entry.value.trim() && !emptyAllowed.has(key)) findings.push({ code: 'empty', role: 'env', key, line: entry.lines.at(-1) });
     const type = types.get(key);
