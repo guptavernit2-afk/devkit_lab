@@ -7,6 +7,28 @@ import { validDependencyTargets, validExtraPrefixes, validKeyGroups, validKeyLis
 const name = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 
+const ruleMap = valid => value => object(value)
+  && Object.entries(value).every(([key, rule]) => name.test(key) && valid(rule, key));
+
+const fields = new Map([
+  ['$schema', value => typeof value === 'string' && value.trim() !== ''],
+  ['schemaVersion', value => value === 1],
+  ['extraPrefixes', validExtraPrefixes],
+  ['allowEmpty', value => validKeyList(value, 0)],
+  ['exclusive', validKeyGroups],
+  ['requireAny', validKeyGroups],
+  ['dependsOn', ruleMap((keys, key) => validDependencyTargets(key, keys))],
+  ['requiresWhenTrue', ruleMap((keys, key) => validDependencyTargets(key, keys))],
+  ['lengths', ruleMap(rule => validBounds(rule, true))],
+  ['ranges', ruleMap(rule => validBounds(rule))],
+  ['allowed', ruleMap(validChoices)],
+  ['optional', value => validKeyList(value, 0)],
+  ['types', ruleMap(type => settingTypes.includes(type))],
+  ['references', value => ['check', 'ignore'].includes(value)],
+  ['extras', value => ['allow', 'error'].includes(value)],
+  ['profile', value => ['none', 'node-production'].includes(value)],
+]);
+
 // Run after JSON.parse, so a string followed by a colon is always an object key.
 function hasDuplicateKeys(source) {
   const tokens = /("(?:[^"\\]|\\.)*")([ \t\r\n]*:)?|[{}]/g;
@@ -27,6 +49,7 @@ function hasDuplicateKeys(source) {
 // Only policy rules belong here: paths and file contents stay outside the config.
 export function loadPolicy(path) {
   let stage = 'read';
+  let invalidField;
   try {
     const bytes = readFileSync(path);
     stage = 'encoding';
@@ -36,23 +59,17 @@ export function loadPolicy(path) {
     stage = 'duplicates';
     if (hasDuplicateKeys(text)) throw new Error();
     stage = 'schema';
-    if (!object(policy) || policy.schemaVersion !== 1 || Object.keys(policy).some(key => !['$schema', 'schemaVersion', 'optional', 'types', 'references', 'extras', 'profile', 'allowed', 'ranges', 'lengths', 'dependsOn', 'exclusive', 'requireAny', 'requiresWhenTrue', 'allowEmpty', 'extraPrefixes'].includes(key))) throw new Error();
-    if (policy.$schema !== undefined && (typeof policy.$schema !== 'string' || !policy.$schema.trim())) throw new Error();
-    if (policy.extraPrefixes !== undefined && !validExtraPrefixes(policy.extraPrefixes)) throw new Error();
-    if (policy.allowEmpty !== undefined && !validKeyList(policy.allowEmpty, 0)) throw new Error();
-    if (policy.exclusive !== undefined && !validKeyGroups(policy.exclusive)) throw new Error();
-    if (policy.requireAny !== undefined && !validKeyGroups(policy.requireAny)) throw new Error();
-    for (const rules of [policy.dependsOn, policy.requiresWhenTrue]) {
-      if (rules !== undefined && (!object(rules) || Object.entries(rules).some(([key, keys]) => !validDependencyTargets(key, keys)))) throw new Error();
+    if (!object(policy) || Object.keys(policy).some(key => !fields.has(key))) throw new Error();
+    if (!Object.hasOwn(policy, 'schemaVersion')) {
+      invalidField = 'schemaVersion';
+      throw new Error();
     }
-    if (policy.lengths !== undefined && (!object(policy.lengths) || Object.entries(policy.lengths).some(([key, rule]) => !name.test(key) || !validBounds(rule, true)))) throw new Error();
-    if (policy.ranges !== undefined && (!object(policy.ranges) || Object.entries(policy.ranges).some(([key, rule]) => !name.test(key) || !validBounds(rule)))) throw new Error();
-    if (policy.allowed !== undefined && (!object(policy.allowed) || Object.entries(policy.allowed).some(([key, values]) => !name.test(key) || !validChoices(values)))) throw new Error();
-    if (policy.optional !== undefined && (!Array.isArray(policy.optional) || policy.optional.some(key => typeof key !== 'string' || !name.test(key)) || new Set(policy.optional).size !== policy.optional.length)) throw new Error();
-    if (policy.types !== undefined && (!object(policy.types) || Object.entries(policy.types).some(([key, type]) => !name.test(key) || !settingTypes.includes(type)))) throw new Error();
-    if (policy.references !== undefined && !['check', 'ignore'].includes(policy.references)) throw new Error();
-    if (policy.extras !== undefined && !['allow', 'error'].includes(policy.extras)) throw new Error();
-    if (policy.profile !== undefined && !['none', 'node-production'].includes(policy.profile)) throw new Error();
+    for (const [field, value] of Object.entries(policy)) {
+      if (!fields.get(field)(value)) {
+        invalidField = field;
+        throw new Error();
+      }
+    }
     const options = new Map();
     if (policy.extraPrefixes !== undefined) options.set('--extraPrefixes', policy.extraPrefixes);
     if (policy.allowEmpty !== undefined) options.set('--allowEmpty', policy.allowEmpty);
@@ -73,7 +90,9 @@ export function loadPolicy(path) {
       encoding: 'Policy file must use valid UTF-8 encoding.',
       json: 'Policy file must contain valid JSON. Check commas, quotes, and brackets.',
       duplicates: 'Policy file contains duplicate JSON keys. Keep one occurrence of each key per object.',
-      schema: 'Policy schema is invalid. Use schemaVersion 1, supported rule fields, and valid rule shapes from the checker guide.',
+      schema: invalidField
+        ? `Policy schema is invalid for field "${invalidField}". Check its shape in the checker guide.`
+        : 'Policy schema is invalid. Use schemaVersion 1 and supported fields from the checker guide.',
     };
     const error = new Error(messages[stage]);
     error.exitCode = 2;

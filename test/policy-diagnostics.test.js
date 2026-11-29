@@ -17,4 +17,14 @@ test('policy errors identify the failing stage without echoing paths or contents
   check(/valid JSON/);
   writeFileSync(path, '{"schemaVersion":1,"secret-content":true}');
   check(/schema is invalid/);
+  for (const [payload, field] of [
+    [{ schemaVersion: 1, types: { PORT: 'secret-content' } }, 'types'],
+    [{ schemaVersion: 1, requireAny: [['secret-content']] }, 'requireAny'],
+    [{ schemaVersion: 1, requiresWhenTrue: { FLAG: ['secret-content', 'secret-content'] } }, 'requiresWhenTrue'],
+    [{ schemaVersion: 2 }, 'schemaVersion'],
+    [{ extras: 'allow' }, 'schemaVersion'],
+  ]) {
+    writeFileSync(path, JSON.stringify(payload));
+    check(new RegExp('field "' + field + '"'));
+  }
 });

@@ -242,6 +242,8 @@ All fields except `schemaVersion` are optional. Optional/type names must exist i
 fail with exit 2 without echoing file contents. Files must be UTF-8 (BOM accepted).
 Duplicate JSON property names are rejected at any object level, including rule
 maps and bounds. Escaped spellings of the same property count as duplicates.
+For a malformed supported section, the error names that top-level field. Unknown
+field names and all policy contents remain hidden.
 Only an explicitly supplied config is loaded; no parent-directory search occurs.
 CLI rules override the corresponding entire config rule regardless of argument
 order. For example, `--extras allow` overrides the file's extra-key restriction.
