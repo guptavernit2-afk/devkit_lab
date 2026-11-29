@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { buildDemo } from './build-demo.js';
+import { uiFiles } from '../src/ui-files.js';
 
 const npmPath = process.env.npm_execpath;
 assert.ok(npmPath, 'Run this check with npm run test:package.');
@@ -20,12 +22,13 @@ function npm(cwd, args, expectedStatus = 0) {
 try {
   const [packed] = JSON.parse(npm(source, ['pack', '--offline', '--ignore-scripts', '--json', '--pack-destination', scratch]));
   const contents = packed.files.map(file => file.path);
+  assert.ok(contents.includes('LICENSE'));
   assert.ok(contents.includes('bin/devkit.js'));
   assert.ok(contents.includes('src/check.js'));
   assert.ok(contents.includes('docs/setup-checker.md'));
   assert.ok(contents.includes('docs/policy.schema.json'));
   for (const asset of ['ui/index.html', 'ui/app.js', 'ui/style.css', 'ui/Geist.woff2', 'ui/Geist-OFL.txt']) assert.ok(contents.includes(asset));
-  assert.ok(contents.every(path => /^(?:README\.md|package\.json|bin\/devkit\.js|src\/[^/]+\.js|docs\/(?:[^/]+\.md|policy\.schema\.json)|ui\/(?:index\.html|app\.js|style\.css|Geist\.woff2|Geist-OFL\.txt))$/.test(path)));
+  assert.ok(contents.every(path => /^(?:LICENSE|README\.md|package\.json|bin\/devkit\.js|src\/[^/]+\.js|docs\/(?:[^/]+\.md|policy\.schema\.json)|ui\/(?:index\.html|app\.js|style\.css|Geist\.woff2|Geist-OFL\.txt))$/.test(path)));
 
   const consumer = join(scratch, 'consumer');
   mkdirSync(consumer);
@@ -44,7 +47,22 @@ try {
   assert.equal(success.status, 'pass');
   assert.equal(success.issueCount, 0);
 
-  console.log('Packaged CLI verified: offline install and passing/failing setup checks.');
+  const demo = join(scratch, 'demo');
+  buildDemo(demo);
+  const modulePath = join(consumer, 'node_modules', packed.name, 'src', 'ui.js');
+  const { startUi } = await import(pathToFileURL(modulePath).href);
+  const { server, url } = await startUi();
+  try {
+    for (const [route] of uiFiles) {
+      const response = await fetch(new URL(route, url));
+      assert.equal(response.status, 200, route);
+      assert.deepEqual(Buffer.from(await response.arrayBuffer()), readFileSync(join(demo, route)), route);
+    }
+  } finally {
+    await new Promise(done => server.close(done));
+  }
+
+  console.log('Packaged CLI verified: offline install, setup checks and byte-identical demo assets.');
 } finally {
   rmSync(scratch, { recursive: true, force: true });
 }

@@ -3,6 +3,7 @@
 Catch environment configuration mistakes before an app starts. Devkit Lab compares the keys your project expects with the settings it will actually use, including a deployment override. The browser inspector shows where to edit. The CLI runs the same validation engine in a terminal or a CI job.
 
 [![Node.js 22 or later](https://img.shields.io/badge/Node.js-22%2B-305841)](package.json)
+[![Project license MIT](https://img.shields.io/badge/license-MIT-305841)](LICENSE)
 [![Latest GitHub release](https://img.shields.io/github/v/release/guptavernit2-afk/devkit_lab?label=release&color=385b88)](https://github.com/guptavernit2-afk/devkit_lab/releases/latest)
 [![Toolkit checks](https://github.com/guptavernit2-afk/devkit_lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/guptavernit2-afk/devkit_lab/actions/workflows/ci.yml)
 [![Setup checker integration](https://github.com/guptavernit2-afk/devkit_lab/actions/workflows/setup-demo.yml/badge.svg?branch=main)](https://github.com/guptavernit2-afk/devkit_lab/actions/workflows/setup-demo.yml)
@@ -52,12 +53,14 @@ To use the inspector locally, run `node bin/devkit.js ui` and open the loopback 
 
 ### Install the release in another project
 
-Download the tarball into your app directory and install the local file. npm scripts in that project can then use `devkit check`. The v0.1.0 archive contains the CLI and the earlier loopback UI. The updated inspector runs on both public hosts and in the current source checkout. [v0.1.0 release and tarball](https://github.com/guptavernit2-afk/devkit_lab/releases/tag/v0.1.0)
+Download `devkit-lab-0.2.0.tgz` into your app directory, then install the local file. The package includes the CLI and the same browser inspector served on Vercel and GitHub Pages. The release includes `SHA256SUMS.txt` for verifying the download. [v0.2.0 release and downloads](https://github.com/guptavernit2-afk/devkit_lab/releases/tag/v0.2.0)
 
 ```sh
-npm install --save-dev --offline ./devkit-lab-0.1.0.tgz
+npm install --save-dev --offline ./devkit-lab-0.2.0.tgz
 npm exec --offline -- devkit check --explain on
 ```
+
+To open the installed inspector, run `npm exec --offline -- devkit ui` and visit the local address it prints.
 
 To package the current source yourself, run `npm pack` from this repository and install the resulting tarball in your project.
 
@@ -211,8 +214,12 @@ flowchart LR
     M --> P["GitHub Actions Pages deployment"]
 ```
 
-Both public hosts serve the same static build. The loopback UI serves the same asset list from a checkout or current package. The bundled Geist typeface includes its upstream license. [Vercel configuration](vercel.json) · [Pages workflow](.github/workflows/pages.yml) · [Font license](ui/Geist-OFL.txt)
+Both public hosts serve the same static build. The loopback UI serves the same asset list from a checkout or current package. [Vercel configuration](vercel.json) · [Pages workflow](.github/workflows/pages.yml)
 
 For release history, planned work, or a contribution, see the [release notes](docs/release-notes.md), [roadmap](ROADMAP.md), and [contributing guide](CONTRIBUTING.md). Include a minimal dummy configuration when reporting a checker issue.
+
+## License
+
+Devkit Lab code and documentation are licensed under the [MIT License](LICENSE). The bundled Geist typeface is licensed separately under the [SIL Open Font License 1.1](ui/Geist-OFL.txt). Both notices ship with the package and static demo.
 
 **Topics** · [dotenv](https://github.com/topics/dotenv) · [environment-variables](https://github.com/topics/environment-variables) · [configuration-validation](https://github.com/topics/configuration-validation) · [cli](https://github.com/topics/cli) · [nodejs](https://github.com/topics/nodejs) · [continuous-integration](https://github.com/topics/continuous-integration)
