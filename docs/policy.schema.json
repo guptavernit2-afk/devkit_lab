@@ -42,7 +42,8 @@
           "json",
           "json-object",
           "host",
-          "json-array"
+          "json-array",
+          "duration"
         ]
       }
     },
