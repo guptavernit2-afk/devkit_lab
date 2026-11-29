@@ -9,6 +9,10 @@ export function validDependencyTargets(key, keys) {
   return settingName.test(key) && validKeyList(keys) && !keys.includes(key);
 }
 
+export function validExtraPrefixes(prefixes) {
+  return validKeyList(prefixes, 0) && prefixes.every(prefix => /^[A-Za-z][A-Za-z0-9_]*_$/.test(prefix));
+}
+
 export function validKeyGroups(groups) {
   return Array.isArray(groups) && groups.every(group => validKeyList(group, 2))
     && new Set(groups.map(group => [...group].sort().join(','))).size === groups.length;
