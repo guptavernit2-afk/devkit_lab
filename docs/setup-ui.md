@@ -7,17 +7,20 @@
 **Example** opens with a template, a settings file, and three findings. The
 repeated `PORT` points to lines 1 and 2. The template requires `MODE`, which
 is missing, and `MAIL_HOST` has a blank value. Choose **Corrected** to see the
-updated file and a passing report. All displayed file contents are dummy data.
+updated file and a passing report. Select a line link to highlight the matching
+source. A missing setting links to its declaration in the template. All file
+contents shown in the example are dummy data.
 
 ## Check your files
 
 1. Select **Your files**. Choose the template (usually `.env.example`) and the
    settings file (usually `.env`).
-2. Open **Override file & extra checks** if you have a deployment override,
-   want to flag keys outside the template, or want to check variable references.
-   An override takes precedence for the keys it declares.
-3. Select **Check settings**. Each finding names its source and, when available,
-   the key and line numbers. A missing key has no line in the settings file.
+2. Select an optional override, or use **Remove override** to keep only the
+   template and base settings. Under **Check options**, you can flag keys outside
+   the template and check variable references.
+3. Select **Check settings**. Each finding names the file role and actual
+   filename. A missing key has no line in the settings file. For a key declared
+   more than four times, expand **All … line numbers** to see every location.
 4. Fix the source file in your editor, select the updated file, and check again.
    Changing a selected input or check option clears the previous report.
 

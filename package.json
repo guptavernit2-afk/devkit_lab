@@ -10,6 +10,7 @@
     "start": "node bin/devkit.js",
     "test": "node --test",
     "test:demo": "node scripts/verify-setup-demo.js",
+    "test:browser": "node scripts/verify-browser.js",
     "test:service": "node scripts/verify-service-demo.js",
     "test:worker": "node scripts/verify-worker-demo.js",
     "test:deployment": "node --test test/deployment-setup.test.js",

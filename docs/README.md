@@ -4,6 +4,7 @@
 | --- | --- |
 | Check files in your browser or serve the demo yourself | [Browser checker](setup-ui.md) |
 | Check files locally, configure rules, or choose a report format | [CLI and policy reference](setup-checker.md) |
+| Review the multi-file browser test results and reproduce them | [Verification report](browser-verification.md) |
 | Validate a policy in your editor | [JSON Schema](policy.schema.json) |
 | Check a pull request or gate a deployment | [CI integration](ci.md) |
 | Understand the components, source layout, and deployment lifecycle | [Architecture and repository map](../README.md#architecture) |

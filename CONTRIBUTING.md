@@ -14,7 +14,7 @@ logs, screenshots, and issues.
 | If you change… | Also run or check |
 | --- | --- |
 | CLI entry points or package contents | `npm run test:package` for an offline install |
-| Browser UI or its modules | `npm run build:demo`, then `node bin/devkit.js ui` |
+| Browser UI or its modules | `npm run build:demo` and `npm run test:browser` with Chrome or Edge |
 | A deployment example | Its walkthrough in the [documentation index](docs/README.md) |
 
 For a UI change, compare both sample configurations, then run a check with

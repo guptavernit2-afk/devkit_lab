@@ -16,6 +16,8 @@ to see the changes that make the check pass. Select **Your files** to try your o
 
 ![The example template, numbered settings, and three findings with locations and fix hints](docs/images/setup-ui.png)
 
+See the [multi-file verification report](docs/browser-verification.md) for the tested inputs, expected findings, and browser coverage.
+
 ## Run your first CLI check
 
 Use Node.js 22 or later. From a source checkout, the checker needs no dependency install.
