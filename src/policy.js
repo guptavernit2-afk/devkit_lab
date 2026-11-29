@@ -22,6 +22,7 @@ const fields = new Map([
   ['lengths', ruleMap(rule => validBounds(rule, true))],
   ['ranges', ruleMap(rule => validBounds(rule))],
   ['allowed', ruleMap(validChoices)],
+  ['disallowed', ruleMap(validChoices)],
   ['optional', value => validKeyList(value, 0)],
   ['types', ruleMap(type => settingTypes.includes(type))],
   ['references', value => ['check', 'ignore'].includes(value)],
@@ -80,6 +81,7 @@ export function loadPolicy(path) {
     if (policy.lengths !== undefined) options.set('--lengths', new Map(Object.entries(policy.lengths)));
     if (policy.ranges !== undefined) options.set('--ranges', new Map(Object.entries(policy.ranges)));
     if (policy.allowed !== undefined) options.set('--allowed', new Map(Object.entries(policy.allowed)));
+    if (policy.disallowed !== undefined) options.set('--disallowed', new Map(Object.entries(policy.disallowed)));
     if (policy.optional !== undefined) options.set('--optional', policy.optional.join(','));
     if (policy.types !== undefined) options.set('--types', Object.entries(policy.types).map(([key, type]) => `${key}:${type}`).join(','));
     for (const key of ['references', 'extras', 'profile']) if (policy[key] !== undefined) options.set(`--${key}`, policy[key]);

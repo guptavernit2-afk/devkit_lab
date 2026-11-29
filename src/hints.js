@@ -14,6 +14,7 @@ const hints = {
   unresolved: 'Define every referenced key with a non-blank value in the actual settings file; shell variables are not consulted.',
   unexpected: 'Correct a misspelled name, remove the unused key, or declare the intended key in the example.',
   allowed: 'Choose an exact, case-sensitive value from this key\'s allowed list in the policy file.',
+  disallowed: 'Replace this setting with a value permitted for this deployment.',
   profile: 'For node-production, set NODE_ENV to production and set DEBUG to false if present.',
   'no-requirements': 'Add at least one KEY=value declaration to the example file.',
 };

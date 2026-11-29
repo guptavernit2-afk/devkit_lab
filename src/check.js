@@ -123,7 +123,7 @@ function appendDeclarationFindings(findings, role, parsed, explain) {
   }
 }
 
-export function inspectSettings(exampleText, envText, { optional = [], allowEmpty = [], types = new Map(), allowed = new Map(), ranges = new Map(), lengths = new Map(), dependsOn = new Map(), requiresWhenTrue = new Map(), exclusive = [], requireAny = [], references = false, extras = false, extraPrefixes = [], profile = 'none', templateOnly = false, explain = false, overlayText } = {}) {
+export function inspectSettings(exampleText, envText, { optional = [], allowEmpty = [], types = new Map(), allowed = new Map(), disallowed = new Map(), ranges = new Map(), lengths = new Map(), dependsOn = new Map(), requiresWhenTrue = new Map(), exclusive = [], requireAny = [], references = false, extras = false, extraPrefixes = [], profile = 'none', templateOnly = false, explain = false, overlayText } = {}) {
   if (!['none', 'node-production'].includes(profile)) throw new CheckInputError('Profile must be none or node-production.');
   const example = parseDeclarations(exampleText);
   if (!validExtraPrefixes(extraPrefixes)) throw new CheckInputError('Extra prefixes must be unique names starting with a letter and ending in an underscore.');
@@ -173,6 +173,9 @@ export function inspectSettings(exampleText, envText, { optional = [], allowEmpt
   for (const [key, values] of allowed) {
     if (!example.settings.has(key) || !validChoices(values)) throw new CheckInputError('Allowed-value rules require example keys and non-empty lists of unique non-blank strings.');
   }
+  for (const [key, values] of disallowed) {
+    if (!example.settings.has(key) || !validChoices(values)) throw new CheckInputError('Disallowed-value rules require example keys and non-empty lists of unique non-blank strings.');
+  }
   for (const [key, type] of types) {
     if (!example.settings.has(key) || !settingTypes.includes(type)) {
       throw new CheckInputError(`Type rules require example keys and supported types: ${settingTypes.join(', ')}.`);
@@ -192,8 +195,8 @@ export function inspectSettings(exampleText, envText, { optional = [], allowEmpt
   }
   for (const [key, values] of allowed) {
     const type = types.get(key);
-    if (!values.some(value => (!type || matchesType(value, type)) && (!ranges.has(key) || withinBounds(Number(value), ranges.get(key))) && (!lengths.has(key) || withinBounds([...value].length, lengths.get(key))))) {
-      throw new CheckInputError('Conflicting policy rules: an allowed-value list has no value matching its type, numeric bounds, and length bounds. Align these rules.');
+    if (!values.some(value => !disallowed.get(key)?.includes(value) && (!type || matchesType(value, type)) && (!ranges.has(key) || withinBounds(Number(value), ranges.get(key))) && (!lengths.has(key) || withinBounds([...value].length, lengths.get(key))))) {
+      throw new CheckInputError('Conflicting policy rules: an allowed-value list has no value that satisfies its value, type, numeric, and length rules. Align these rules.');
     }
   }
   if (profile === 'node-production') {
@@ -203,9 +206,10 @@ export function inspectSettings(exampleText, envText, { optional = [], allowEmpt
       }
       if ((types.has(key) && !matchesType(expected, types.get(key)))
         || (allowed.has(key) && !allowed.get(key).includes(expected))
+        || disallowed.get(key)?.includes(expected)
         || (ranges.has(key) && !withinBounds(Number(expected), ranges.get(key)))
         || (lengths.has(key) && !withinBounds([...expected].length, lengths.get(key)))) {
-        throw new CheckInputError('Conflicting production policy: a type, allowed-value, range, or length rule excludes a profile-required value. Align the rules or select profile none.');
+        throw new CheckInputError('Conflicting production policy: a configured value rule excludes a profile-required value. Align the rules or select profile none.');
       }
     }
   }
@@ -284,6 +288,9 @@ export function inspectSettings(exampleText, envText, { optional = [], allowEmpt
     if (allowed.has(key) && value.trim() && !allowed.get(key).includes(value)) {
       findings.push({ code: 'allowed', role, key, line: entry.lines.at(-1) });
     }
+    if (value.trim() && disallowed.get(key)?.includes(value)) {
+      findings.push({ code: 'disallowed', role, key, line: entry.lines.at(-1) });
+    }
     if (type && value.trim() && !matchesType(value, type)) {
       findings.push({ code: 'type', role, key, line: entry.lines.at(-1), expected: type });
     }
@@ -329,6 +336,7 @@ export function checkCommand(args) {
   const options = new Map([['--example', '.env.example'], ['--env', '.env'], ['--overlay', ''], ['--format', 'text'], ['--optional', ''], ['--types', ''], ['--references', 'ignore'], ['--extras', 'allow'], ['--config', ''], ['--root', ''], ['--template-only', 'off'], ['--profile', 'none'], ['--explain', 'off']]);
   const seen = new Set();
   let allowed = new Map();
+  let disallowed = new Map();
   let allowEmpty = [];
   let extraPrefixes = [];
   let ranges = new Map();
@@ -355,6 +363,7 @@ export function checkCommand(args) {
   if (options.get('--config')) {
     for (const [flag, value] of loadPolicy(inputPath('--config'))) {
       if (flag === '--allowed') allowed = value;
+      else if (flag === '--disallowed') disallowed = value;
       else if (flag === '--allowEmpty') allowEmpty = value;
       else if (flag === '--extraPrefixes') extraPrefixes = value;
       else if (flag === '--ranges') ranges = value;
@@ -395,7 +404,7 @@ export function checkCommand(args) {
   const envText = templateOnly ? undefined : readSettings(inputPath('--env'), 'env');
   const overlayText = seen.has('--overlay') ? readSettings(inputPath('--overlay'), 'overlay') : undefined;
   const report = inspectSettings(exampleText, envText, {
-    templateOnly, explain, optional, allowEmpty, types, allowed, ranges, lengths,
+    templateOnly, explain, optional, allowEmpty, types, allowed, disallowed, ranges, lengths,
     dependsOn, requiresWhenTrue, exclusive, requireAny, overlayText,
     references: options.get('--references') === 'check', extras: options.get('--extras') === 'error',
     extraPrefixes, profile: options.get('--profile'),

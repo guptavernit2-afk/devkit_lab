@@ -21,6 +21,7 @@ export function findingMessage(finding) {
   if (code === 'unresolved') return `UNRESOLVED ${role}: ${key} (line ${line}) — a referenced setting is missing or empty.`;
   if (code === 'type') return `TYPE ${role}: ${key} (line ${line}) — expected ${finding.expected}.`;
   if (code === 'allowed') return `ALLOWED ${role}: ${key} (line ${line}) — choose a value permitted by the project policy.`;
+  if (code === 'disallowed') return `DISALLOWED ${role}: ${key} (line ${line}) — blocked by project policy.`;
   if (code === 'range') return `RANGE ${role}: ${key} (line ${line}) — outside the configured numeric bounds.`;
   if (code === 'length') return `LENGTH ${role}: ${key} (line ${line}) — outside the configured text-length bounds.`;
   if (code === 'dependency') return `DEPENDENCY ${role}: ${key}${line ? ` (line ${line})` : ''} — required when ${finding.requiredBy} is configured${formatTriggerLocation(finding)}.`;

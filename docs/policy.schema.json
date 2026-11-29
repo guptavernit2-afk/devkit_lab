@@ -147,6 +147,21 @@
         "none",
         "node-production"
       ]
+    },
+    "disallowed": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/key"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "uniqueItems": true,
+        "minItems": 1,
+        "items": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      }
     }
   },
   "$defs": {
