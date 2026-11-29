@@ -35,6 +35,19 @@ per finding. Add `--explain on` for fix hints. Annotations name the file role
 and line when available. They omit file paths and values. The step still uses
 exit code 1 for findings and exit code 2 for input errors.
 
+## Save JUnit results
+
+Use `--format junit` to add setup validation to a CI test dashboard such as
+[GitLab unit test reports](https://docs.gitlab.com/ci/testing/unit_test_reports/).
+The XML contains one testcase for the entire check and lists every finding in
+its failure text. Template-only checks have a distinct testcase name. Findings
+use exit 1, and input errors use exit 2 with empty stdout. Keep the command's
+exit status when redirecting its output to a report file.
+
+```sh
+devkit check --format junit --explain on > setup-report.xml
+```
+
 ## Add a real preflight step
 
 In a checkout containing devkit-lab and your project's example and candidate
