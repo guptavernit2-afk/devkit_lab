@@ -1,0 +1,11 @@
+const checkerModules = [
+  'allowed.js', 'bounds.js', 'browser-check.js', 'finding-message.js', 'hints.js',
+  'profiles.js', 'references.js', 'relationships.js', 'settings.js', 'types.js',
+];
+
+export const uiFiles = [
+  ['index.html', 'ui/index.html', 'text/html'],
+  ['app.js', 'ui/app.js', 'text/javascript'],
+  ['style.css', 'ui/style.css', 'text/css'],
+  ...checkerModules.map(name => ['core/' + name, 'src/' + name, 'text/javascript']),
+];

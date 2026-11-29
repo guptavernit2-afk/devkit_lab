@@ -52,6 +52,7 @@ button:disabled { opacity: .6; cursor: wait; }
 #findings strong { font-size: .9rem; }
 #findings p { color: var(--muted); font-size: .88rem; margin: 4px 0 0; }
 footer { padding: 24px 0 30px; font-size: .88rem; }
+footer a { margin-left: 12px; color: var(--accent); }
 @media (max-width: 730px) {
   main { padding: 0 18px; }
   .intro { margin-top: 28px; }

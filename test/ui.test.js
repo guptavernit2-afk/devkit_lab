@@ -1,35 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { startUi, uiCommand } from '../src/ui.js';
+import { checkBrowserInput } from '../src/browser-check.js';
 
-test('local UI serves assets and a value-free overlay report', async t => {
+test('the installed UI serves only static browser assets on loopback', async t => {
   const { server, url } = await startUi();
   t.after(() => new Promise(resolve => server.close(resolve)));
   assert.equal(server.address().address, '127.0.0.1');
-  const get = await fetch(url);
-  assert.equal(get.status, 200);
-  assert.match(get.headers.get('content-security-policy'), /frame-ancestors 'none'/);
-  assert.match(await get.text(), /Project setup checker/);
-  assert.equal((await fetch(url + '/app.js')).status, 200);
-  assert.equal((await fetch(url + '/style.css')).status, 200);
+  const page = await fetch(url);
+  assert.equal(page.status, 200);
+  assert.match(page.headers.get('content-security-policy'), /connect-src 'none'/);
+  assert.match(await page.text(), /Project setup checker/);
+  for (const path of ['/app.js', '/style.css', '/core/browser-check.js', '/core/settings.js']) {
+    assert.equal((await fetch(url + path)).status, 200);
+  }
   assert.equal((await fetch(url + '/package.json')).status, 404);
+  const post = await fetch(url + '/check', { method: 'POST' });
+  assert.equal(post.status, 404);
+  assert.match(await uiCommand(['--help']), /Usage: devkit ui/);
+});
 
+test('browser checks analyze overlays and return no settings values', () => {
   const input = { example: 'API_PORT=\nHOST=', actual: 'API_PORT=3000\nHOST=dummy-value',
     overlay: 'api_port=4000\nHOST=', strict: true };
-  const check = (origin, body) => fetch(url + '/check', {
-    method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-  });
-  assert.equal((await check('https://different.example.test', input)).status, 403);
-  assert.equal((await check(url, { example: 'A=' })).status, 400);
-  const result = await check(url, input);
-  assert.equal(result.status, 200);
-  const report = await result.json();
+  const report = checkBrowserInput(input);
   assert.equal(report.required, 2);
   assert.equal(report.findings.length, 2);
   assert.ok(report.findings.some(finding => /EMPTY overlay: HOST/.test(finding.message)));
   assert.ok(report.findings.some(finding => /UNEXPECTED overlay: api_port/.test(finding.message)));
   assert.doesNotMatch(JSON.stringify(report), /dummy-value|3000|4000/);
-  const clean = await check(url, { example: 'A=', actual: 'A=ready' });
-  assert.deepEqual(await clean.json(), { required: 1, findings: [] });
-  assert.match(await uiCommand(['--help']), /Usage: devkit ui/);
+  assert.deepEqual(checkBrowserInput({ example: 'A=', actual: 'A=ready' }), { required: 1, findings: [] });
+  assert.throws(() => checkBrowserInput({ example: 'A=' }), /Select a template and an actual/);
 });

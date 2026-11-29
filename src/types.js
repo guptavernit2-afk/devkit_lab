@@ -1,5 +1,3 @@
-import { isIP } from 'node:net';
-
 export const settingTypes = ['boolean', 'port', 'http-url', 'integer', 'json', 'json-object', 'host', 'json-array', 'duration', 'redis-url'];
 
 const durationUnits = { ms: 1, s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 };
@@ -9,8 +7,22 @@ function isDuration(value) {
   return match !== null && Number.isSafeInteger(Number(match[1]) * durationUnits[match[2]]);
 }
 
+function isIpv4(value) {
+  const parts = value.split('.');
+  return parts.length === 4 && parts.every(part => /^(?:0|[1-9]\d{0,2})$/.test(part) && Number(part) <= 255);
+}
+
+function isIpv6(value) {
+  if (!value.includes(':') || !/^[A-Fa-f0-9:.]+$/.test(value)) return false;
+  try {
+    return Boolean(new URL('http://[' + value + ']').hostname);
+  } catch {
+    return false;
+  }
+}
+
 function isHost(value) {
-  if (!value.includes('%') && isIP(value)) return true;
+  if (isIpv4(value) || isIpv6(value)) return true;
   const hostname = value.endsWith('.') ? value.slice(0, -1) : value;
   if (hostname.length > 253 || /^[\d.]+$/.test(hostname)) return false;
   return hostname.split('.').every(label => /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/.test(label));
@@ -25,7 +37,7 @@ function isRedisUrl(value) {
     const endpoint = authority.split('@').at(-1);
     if (!parsed.hostname || endpoint.endsWith(':') || parsed.port === '0') return false;
     const host = parsed.hostname;
-    if (host.startsWith('[') ? isIP(host.slice(1, -1)) !== 6 : !isHost(host)) return false;
+    if (host.startsWith('[') ? !isIpv6(host.slice(1, -1)) : !isHost(host)) return false;
     const db = parsed.pathname;
     return db === '' || db === '/' || (/^\/\d+$/.test(db) && Number.isSafeInteger(Number(db.slice(1))));
   } catch {

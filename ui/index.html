@@ -4,13 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Devkit Lab · Setup checker</title>
-  <link rel="stylesheet" href="/style.css">
-  <script src="/app.js" defer></script>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./app.js" type="module"></script>
 </head>
 <body>
   <main>
     <header class="brand">
-      <span>Devkit Lab</span><span class="local">Local session</span>
+      <span>Devkit Lab</span><span class="local">On-device checks</span>
     </header>
     <section class="intro">
       <h1>Project setup checker</h1>
@@ -42,7 +43,9 @@
         <ol id="findings"></ol>
       </section>
     </div>
-    <footer>Files stay on this device. Reports show setting names and locations, without values.</footer>
+    <footer>Files stay in your browser. Reports hide setting values.
+      <a href="https://github.com/guptavernit2-afk/devkit_lab">GitHub project</a>
+    </footer>
     <noscript>Enable JavaScript to run the local checker.</noscript>
   </main>
 </body>

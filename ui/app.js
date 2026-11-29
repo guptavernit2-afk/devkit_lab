@@ -1,3 +1,5 @@
+import { checkBrowserInput } from './core/browser-check.js';
+
 const form = document.querySelector('#check-form');
 const status = document.querySelector('#status');
 const findings = document.querySelector('#findings');
@@ -49,18 +51,7 @@ async function check(useDemo) {
           strict: document.querySelector('#strict').checked,
           references: document.querySelector('#references').checked,
         };
-    let response;
-    try {
-      response = await fetch('/check', {
-        method: 'POST', mode: 'same-origin', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(input),
-      });
-    } catch {
-      throw new Error('The local checker stopped responding. Restart devkit ui and try again.');
-    }
-    const report = await response.json();
-    if (!response.ok) throw new Error(report.error);
-    show(report);
+    show(checkBrowserInput(input));
   } catch (error) {
     status.dataset.state = 'findings';
     status.textContent = error.message;
