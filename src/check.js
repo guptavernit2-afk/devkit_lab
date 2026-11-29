@@ -22,7 +22,7 @@ Options: --root <dir> resolves relative input and policy paths under a project.
          --config <path> loads policy rules from a JSON file; CLI rules override.
          --template-only on|off checks the example and policy without an env input.
          --env - or --example - reads one settings input from standard input.
-         --types KEY:TYPE validates boolean, port, http-url, integer, json, or json-object settings.
+         --types KEY:TYPE validates settings such as ${settingTypes.join(', ')}.
          --optional - or --types - clears the corresponding configured rules.
          --references check|ignore checks direct references (default: ignore).
          --extras allow|error rejects undeclared keys (default: allow).

@@ -291,6 +291,15 @@ settings are skipped. Reports include `expected: "http-url"`, never the URL.
 This is syntax validation only: no DNS, HTTP requests, or availability checks.
 Do not use this type for database connection strings or interpolated endpoints.
 
+### Standalone host settings
+
+Use `--types SMTP_HOST:host` or `"types": { "SMTP_HOST": "host" }` when the
+application expects a host separately from its port. The rule accepts ASCII
+hostnames such as `localhost` and `mail.example.test`, an optional trailing
+DNS dot, and bare IPv4/IPv6 addresses. Use the ASCII form of internationalized
+names. It rejects URLs, ports, bracketed or scoped IPs, and malformed numeric
+addresses. No DNS or connection is attempted.
+
 ### Allowed values for project-specific settings
 
 Policy JSON can declare exact choices, for example:

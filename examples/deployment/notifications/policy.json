@@ -7,7 +7,8 @@
   ],
   "types": {
     "FEATURES": "json-object",
-    "EMAIL_ENABLED": "boolean"
+    "EMAIL_ENABLED": "boolean",
+    "SMTP_HOST": "host"
   },
   "requireAny": [
     [
