@@ -4,63 +4,72 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Inspect local .env files for missing, blank, duplicate or conflicting settings.">
-  <meta name="theme-color" content="#f9f9f7">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#131e31">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Environment inspector · Project setup checker · Devkit Lab</title>
+  <link rel="preload" href="./Geist.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./style.css">
   <script src="./app.js" type="module"></script>
 </head>
 <body>
   <a class="skip" href="#workspace">Skip to checker</a>
-  <header class="shell masthead">
-    <div class="brand" aria-label="Devkit Lab"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>devkit<span class="slash">/</span>lab</div>
-    <nav aria-label="Project"><a href="https://github.com/guptavernit2-afk/devkit_lab/blob/main/docs/setup-ui.md">Guide</a><a href="https://github.com/guptavernit2-afk/devkit_lab">GitHub</a></nav>
+  <header class="banner">
+    <div class="shell masthead">
+      <div class="brand" aria-label="Devkit Lab"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>Devkit Lab</div>
+      <nav aria-label="Project"><a href="https://github.com/guptavernit2-afk/devkit_lab/blob/main/docs/setup-ui.md">User guide</a><a href="https://github.com/guptavernit2-afk/devkit_lab">GitHub</a></nav>
+    </div>
+    <div class="shell introduction">
+      <div class="intro-text"><h1>Environment inspector</h1>
+        <p class="intro">Check your <code>.env</code> files before you run or deploy an app.</p>
+      </div>
+      <div class="layer-art" aria-hidden="true"><i></i><i></i><i></i></div>
+    </div>
   </header>
   <main class="shell" id="workspace">
-    <h1>Environment inspector</h1>
-    <p class="intro">Find configuration mistakes across a template, a settings file and an optional override.</p>
     <noscript>Enable JavaScript to check files on your device.</noscript>
-    <div class="toolbar">
-      <fieldset class="modes">
-        <legend class="visually-hidden">Input source</legend>
-        <label><input id="demo" type="radio" name="mode" checked><span>Example</span></label>
-        <label><input id="files-mode" type="radio" name="mode"><span>Your files</span></label>
-      </fieldset>
-      <label class="scenario" id="scenario-control" for="scenario">Example state
-        <select id="scenario"><option value="broken">With mistakes</option><option value="fixed">Corrected</option></select>
-      </label>
+    <div class="inspector">
+      <div class="toolbar">
+        <fieldset class="modes">
+          <legend class="visually-hidden">Input source</legend>
+          <label><input id="demo" type="radio" name="mode" checked><span>Example</span></label>
+          <label><input id="files-mode" type="radio" name="mode"><span>Your files</span></label>
+        </fieldset>
+        <label class="scenario" id="scenario-control" for="scenario">Configuration
+          <select id="scenario"><option value="broken">With mistakes</option><option value="fixed">Corrected</option></select>
+        </label>
+      </div>
+      <div class="workspace">
+        <section class="sources" aria-labelledby="inputs-title">
+          <header class="pane-head"><h2 id="inputs-title">Source files</h2><a class="jump" href="#results-title">View report</a></header>
+          <div id="sample">
+            <section class="source-file"><header><h3>.env.example</h3><span>Template</span></header><pre><code id="sample-template"></code></pre></section>
+            <section class="source-file"><header><h3>.env</h3><span>Settings</span></header><pre><code id="sample-env"></code></pre></section>
+          </div>
+          <form id="check-form" hidden>
+            <p class="limit">UTF-8 files · 256 KiB per file</p>
+            <label class="field" for="example">Template <small>.env.example</small></label>
+            <input id="example" name="example" type="file" required>
+            <label class="field" for="actual">Settings <small>.env</small></label>
+            <input id="actual" name="actual" type="file" required>
+            <div class="override-label"><label class="field" for="overlay">Override <small>optional</small></label><button type="button" id="remove-overlay" hidden>Remove override</button></div>
+            <input id="overlay" name="overlay" type="file" aria-describedby="override-help">
+            <p class="help" id="override-help">Overrides replace matching keys in settings.</p>
+            <details id="options"><summary>Check options</summary>
+              <label class="check"><input id="strict" type="checkbox">Flag keys outside the template</label>
+              <label class="check"><input id="references" type="checkbox">Check variable references</label>
+            </details>
+            <button id="run" class="primary" type="submit">Check settings</button>
+          </form>
+        </section>
+        <section class="results" aria-labelledby="results-title">
+          <header class="pane-head"><h2 id="results-title" tabindex="-1">Inspection report</h2></header>
+          <div id="summary" data-state="idle"><h3 id="status" role="status" aria-atomic="true">Waiting for input</h3><p id="detail"></p></div>
+          <ol id="findings" aria-label="Findings"></ol>
+          <button id="more" type="button" hidden>Show more findings</button>
+        </section>
+      </div>
     </div>
-    <div class="workspace">
-      <section class="sources" aria-labelledby="inputs-title">
-        <header class="pane-head"><h2 id="inputs-title">Source files</h2><a class="jump" href="#results-title">View report</a></header>
-        <div id="sample">
-          <section class="source-file"><header><h3>.env.example</h3><span>Template</span></header><pre><code id="sample-template"></code></pre></section>
-          <section class="source-file"><header><h3>.env</h3><span>Settings</span></header><pre><code id="sample-env"></code></pre></section>
-        </div>
-        <form id="check-form" hidden>
-          <p class="limit">UTF-8 files · 256 KiB per file</p>
-          <label class="field" for="example">Template <small>.env.example</small></label>
-          <input id="example" name="example" type="file" required>
-          <label class="field" for="actual">Settings <small>.env</small></label>
-          <input id="actual" name="actual" type="file" required>
-          <div class="override-label"><label class="field" for="overlay">Override <small>optional</small></label><button type="button" id="remove-overlay" hidden>Remove override</button></div>
-          <input id="overlay" name="overlay" type="file" aria-describedby="override-help">
-          <p class="help" id="override-help">Overrides replace matching keys in settings.</p>
-          <details id="options"><summary>Check options</summary>
-            <label class="check"><input id="strict" type="checkbox">Flag keys outside the template</label>
-            <label class="check"><input id="references" type="checkbox">Check variable references</label>
-          </details>
-          <button id="run" class="primary" type="submit">Check settings</button>
-        </form>
-      </section>
-      <section class="results" aria-labelledby="results-title">
-        <header class="pane-head"><h2 id="results-title" tabindex="-1">Inspection report</h2></header>
-        <div id="summary" data-state="idle"><h3 id="status" role="status" aria-atomic="true">Waiting for input</h3><p id="detail"></p></div>
-        <ol id="findings" aria-label="Findings"></ol>
-        <button id="more" type="button" hidden>Show more findings</button>
-      </section>
-    </div>
-    <footer>Files are checked in this browser. Setting values stay out of reports.</footer>
+    <footer><span class="lock" aria-hidden="true"></span>Files are checked in this browser. Setting values stay out of reports.</footer>
   </main>
 </body>
 </html>
