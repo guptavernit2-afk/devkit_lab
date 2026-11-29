@@ -8,7 +8,7 @@ import { explainFindings, findingHint } from './hints.js';
 import { integerLengthFits, validBounds, withinBounds } from './bounds.js';
 import { validDependencyTargets, validExtraPrefixes, validKeyGroups, validKeyList } from './relationships.js';
 import { nodeProductionRules } from './profiles.js';
-import { markdownReport } from './markdown-report.js';
+import { formatFindingLines, markdownReport } from './markdown-report.js';
 
 const help = `Usage: devkit check [--example <path>] [--env <path>] [--format text|json|markdown]
 
@@ -21,7 +21,8 @@ Options: --root <dir> resolves relative input and policy paths under a project.
          --optional KEY1,KEY2 allows listed example keys to be absent.
          --config <path> loads policy rules from a JSON file; CLI rules override.
          --template-only on|off checks the example and policy without an env input.
-         --env - or --example - reads one settings input from standard input.
+         --overlay <path> checks an override file on top of the actual settings.
+         --env -, --example -, or --overlay - reads one input from standard input.
          --types KEY:TYPE validates settings such as ${settingTypes.join(', ')}.
          --optional - or --types - clears the corresponding configured rules.
          --references check|ignore checks direct references (default: ignore).
@@ -119,7 +120,7 @@ function appendDeclarationFindings(findings, role, parsed, explain) {
   }
 }
 
-export function inspectSettings(exampleText, envText, { optional = [], allowEmpty = [], types = new Map(), allowed = new Map(), ranges = new Map(), lengths = new Map(), dependsOn = new Map(), requiresWhenTrue = new Map(), exclusive = [], requireAny = [], references = false, extras = false, extraPrefixes = [], profile = 'none', templateOnly = false, explain = false } = {}) {
+export function inspectSettings(exampleText, envText, { optional = [], allowEmpty = [], types = new Map(), allowed = new Map(), ranges = new Map(), lengths = new Map(), dependsOn = new Map(), requiresWhenTrue = new Map(), exclusive = [], requireAny = [], references = false, extras = false, extraPrefixes = [], profile = 'none', templateOnly = false, explain = false, overlayText } = {}) {
   if (!['none', 'node-production'].includes(profile)) throw new CheckInputError('Profile must be none or node-production.');
   const example = parseDeclarations(exampleText);
   if (!validExtraPrefixes(extraPrefixes)) throw new CheckInputError('Extra prefixes must be unique names starting with a letter and ending in an underscore.');
@@ -203,68 +204,77 @@ export function inspectSettings(exampleText, envText, { optional = [], allowEmpt
     return { required, findings };
   }
 
-  const actual = parseDeclarations(envText);
+  const base = parseDeclarations(envText);
+  const overlay = overlayText === undefined ? undefined : parseDeclarations(overlayText);
+  const actual = overlay ? new Map([...base.settings, ...overlay.settings]) : base.settings;
+  const roleFor = key => overlay?.settings.has(key) ? 'overlay' : 'env';
   for (const keys of requireAny) {
-    if (!keys.some(key => actual.settings.get(key)?.value.trim())) findings.push({ code: 'require-any', role: 'env', keys });
+    if (!keys.some(key => actual.get(key)?.value.trim())) findings.push({ code: 'require-any', role: 'env', keys });
   }
   for (const group of exclusive) {
-    const keys = group.filter(key => actual.settings.get(key)?.value.trim());
-    if (keys.length > 1) findings.push({ code: 'exclusive', role: 'env', keys, lines: keys.map(key => actual.settings.get(key).lines.at(-1)) });
+    const keys = group.filter(key => actual.get(key)?.value.trim());
+    if (keys.length > 1) {
+      const lines = keys.map(key => actual.get(key).lines.at(-1));
+      const locations = overlay ? keys.map((key, index) => ({ role: roleFor(key), line: lines[index] })) : undefined;
+      findings.push({ code: 'exclusive', role: 'env', keys, lines, ...(locations ? { locations } : {}) });
+    }
   }
   const reportDependency = (code, target, requiredBy) => {
-    const entry = actual.settings.get(target);
+    const entry = actual.get(target);
     // Ordinary missing/empty findings cover keys without a relevant exemption.
     if (entry ? emptyAllowed.has(target) && !entry.value.trim() : optionalKeys.has(target)) {
-      findings.push({ code, role: 'env', key: target, requiredBy, ...(entry ? { line: entry.lines.at(-1) } : {}) });
+      findings.push({ code, role: roleFor(target), key: target, requiredBy, ...(entry ? { line: entry.lines.at(-1) } : {}) });
     }
   };
   for (const [key, keys] of dependsOn) {
-    if (!actual.settings.get(key)?.value.trim()) continue;
+    if (!actual.get(key)?.value.trim()) continue;
     for (const target of keys) {
       reportDependency('dependency', target, key);
     }
   }
   for (const [key, keys] of requiresWhenTrue) {
-    if (actual.settings.get(key)?.value !== 'true') continue;
+    if (actual.get(key)?.value !== 'true') continue;
     const unconditional = new Set(dependsOn.get(key));
     for (const target of keys) {
       if (!unconditional.has(target)) reportDependency('boolean-dependency', target, key);
     }
   }
-  const cycles = references ? cycleMembers(actual.settings) : new Set();
+  const cycles = references ? cycleMembers(actual) : new Set();
   appendDeclarationFindings(findings, 'example', example, explain);
-  appendDeclarationFindings(findings, 'env', actual, explain);
+  appendDeclarationFindings(findings, 'env', base, explain);
+  if (overlay) appendDeclarationFindings(findings, 'overlay', overlay, explain);
   if (example.settings.size === 0) findings.push({ code: 'no-requirements', role: 'example' });
   for (const key of example.settings.keys()) {
-    if (!optionalKeys.has(key) && !actual.settings.has(key)) findings.push({ code: 'missing', role: 'env', key });
+    if (!optionalKeys.has(key) && !actual.has(key)) findings.push({ code: 'missing', role: 'env', key });
   }
-  for (const [key, entry] of actual.settings) {
-    if (references && entry.unsupported) findings.push({ code: 'unsupported-reference', role: 'env', key, line: entry.lines.at(-1) });
-    if (cycles.has(key)) findings.push({ code: 'cycle', role: 'env', key, line: entry.lines.at(-1) });
-    if (!acceptsKey(key)) findings.push({ code: 'unexpected', role: 'env', key, line: entry.lines.at(-1) });
-    const unresolved = references && unresolvedReferenceKind(entry.references, actual.settings);
+  for (const [key, entry] of actual) {
+    const role = roleFor(key);
+    if (references && entry.unsupported) findings.push({ code: 'unsupported-reference', role, key, line: entry.lines.at(-1) });
+    if (cycles.has(key)) findings.push({ code: 'cycle', role, key, line: entry.lines.at(-1) });
+    if (!acceptsKey(key)) findings.push({ code: 'unexpected', role, key, line: entry.lines.at(-1) });
+    const unresolved = references && unresolvedReferenceKind(entry.references, actual);
     if (unresolved) {
-      const finding = { code: 'unresolved', role: 'env', key, line: entry.lines.at(-1) };
+      const finding = { code: 'unresolved', role, key, line: entry.lines.at(-1) };
       if (explain) finding.hint = findingHint(finding, unresolved);
       findings.push(finding);
     }
-    if (!entry.value.trim() && !emptyAllowed.has(key)) findings.push({ code: 'empty', role: 'env', key, line: entry.lines.at(-1) });
+    if (!entry.value.trim() && !emptyAllowed.has(key)) findings.push({ code: 'empty', role, key, line: entry.lines.at(-1) });
     const type = types.get(key);
     const value = entry.value;
-    if (lengths.has(key) && value.trim() && !withinBounds([...value].length, lengths.get(key))) findings.push({ code: 'length', role: 'env', key, line: entry.lines.at(-1) });
-    if (ranges.has(key) && value.trim() && matchesType(value, type) && !withinBounds(Number(value), ranges.get(key))) findings.push({ code: 'range', role: 'env', key, line: entry.lines.at(-1) });
+    if (lengths.has(key) && value.trim() && !withinBounds([...value].length, lengths.get(key))) findings.push({ code: 'length', role, key, line: entry.lines.at(-1) });
+    if (ranges.has(key) && value.trim() && matchesType(value, type) && !withinBounds(Number(value), ranges.get(key))) findings.push({ code: 'range', role, key, line: entry.lines.at(-1) });
     if (allowed.has(key) && value.trim() && !allowed.get(key).includes(value)) {
-      findings.push({ code: 'allowed', role: 'env', key, line: entry.lines.at(-1) });
+      findings.push({ code: 'allowed', role, key, line: entry.lines.at(-1) });
     }
     if (type && value.trim() && !matchesType(value, type)) {
-      findings.push({ code: 'type', role: 'env', key, line: entry.lines.at(-1), expected: type });
+      findings.push({ code: 'type', role, key, line: entry.lines.at(-1), expected: type });
     }
   }
   if (profile === 'node-production') {
     for (const [key, expected, required] of nodeProductionRules) {
-      const entry = actual.settings.get(key);
+      const entry = actual.get(key);
       if ((!entry && required) || (entry && entry.value !== expected)) {
-        findings.push({ code: 'profile', role: 'env', key, ...(entry ? { line: entry.lines.at(-1) } : {}), profile });
+        findings.push({ code: 'profile', role: roleFor(key), key, ...(entry ? { line: entry.lines.at(-1) } : {}), profile });
       }
     }
   }
@@ -298,7 +308,7 @@ function readSettings(path, role) {
 
 export function checkCommand(args) {
   if (args.length === 1 && (args[0] === '--help' || args[0] === '-h')) return help;
-  const options = new Map([['--example', '.env.example'], ['--env', '.env'], ['--format', 'text'], ['--optional', ''], ['--types', ''], ['--references', 'ignore'], ['--extras', 'allow'], ['--config', ''], ['--root', ''], ['--template-only', 'off'], ['--profile', 'none'], ['--explain', 'off']]);
+  const options = new Map([['--example', '.env.example'], ['--env', '.env'], ['--overlay', ''], ['--format', 'text'], ['--optional', ''], ['--types', ''], ['--references', 'ignore'], ['--extras', 'allow'], ['--config', ''], ['--root', ''], ['--template-only', 'off'], ['--profile', 'none'], ['--explain', 'off']]);
   const seen = new Set();
   let allowed = new Map();
   let allowEmpty = [];
@@ -358,10 +368,20 @@ export function checkCommand(args) {
   const templateMode = options.get('--template-only');
   if (!['on', 'off'].includes(templateMode)) throw new CheckInputError('Template-only must be on or off.');
   const templateOnly = templateMode === 'on';
-  if (templateOnly && seen.has('--env')) throw new CheckInputError('Template-only mode does not accept --env.');
-  if (options.get('--example') === '-' && options.get('--env') === '-') throw new CheckInputError('Only one settings input can use standard input.');
+  if (templateOnly && (seen.has('--env') || seen.has('--overlay'))) throw new CheckInputError('Template-only mode does not accept --env or --overlay.');
+  if (['--example', '--env', '--overlay'].filter(flag => options.get(flag) === '-').length > 1) {
+    throw new CheckInputError('Only one settings input can use standard input.');
+  }
   const explain = options.get('--explain') === 'on';
-  const report = inspectSettings(readSettings(inputPath('--example'), 'example'), templateOnly ? undefined : readSettings(inputPath('--env'), 'env'), { templateOnly, explain, optional, allowEmpty, types, allowed, ranges, lengths, dependsOn, requiresWhenTrue, exclusive, requireAny, references: options.get('--references') === 'check', extras: options.get('--extras') === 'error', extraPrefixes, profile: options.get('--profile') });
+  const exampleText = readSettings(inputPath('--example'), 'example');
+  const envText = templateOnly ? undefined : readSettings(inputPath('--env'), 'env');
+  const overlayText = seen.has('--overlay') ? readSettings(inputPath('--overlay'), 'overlay') : undefined;
+  const report = inspectSettings(exampleText, envText, {
+    templateOnly, explain, optional, allowEmpty, types, allowed, ranges, lengths,
+    dependsOn, requiresWhenTrue, exclusive, requireAny, overlayText,
+    references: options.get('--references') === 'check', extras: options.get('--extras') === 'error',
+    extraPrefixes, profile: options.get('--profile'),
+  });
   if (explain) report.findings = explainFindings(report.findings);
   if (options.get('--format') === 'markdown') return { output: markdownReport(report, templateOnly), exitCode: report.findings.length ? 1 : 0 };
   if (options.get('--format') === 'json') {
@@ -383,20 +403,20 @@ export function checkCommand(args) {
     if (code === 'invalid') output.push(`INVALID ${role}: line ${line} — expected a valid KEY=value declaration.`);
     if (code === 'duplicate') output.push(`DUPLICATE ${role}: ${key} (lines ${lines.join(', ')})`);
     if (code === 'missing') output.push(`MISSING env: ${key}`);
-    if (code === 'empty') output.push(`EMPTY env: ${key} (line ${line})`);
-    if (code === 'cycle') output.push(`CYCLE env: ${key} (line ${line}) — circular setting reference.`);
-    if (code === 'unsupported-reference') output.push(`UNSUPPORTED REFERENCE env: ${key} (line ${line}) — use braced names or single-quote literal text.`);
-    if (code === 'profile') output.push(`PROFILE env: ${key}${line ? ` (line ${line})` : ''} — ${finding.profile} requires NODE_ENV=production and DEBUG=false when DEBUG is present.`);
-    if (code === 'unexpected') output.push(`UNEXPECTED env: ${key} (line ${line}) — not declared in the example.`);
-    if (code === 'unresolved') output.push(`UNRESOLVED env: ${key} (line ${line}) — a referenced setting is missing or empty.`);
-    if (code === 'type') output.push(`TYPE env: ${key} (line ${line}) — expected ${finding.expected}.`);
-    if (code === 'allowed') output.push(`ALLOWED env: ${key} (line ${line}) — choose a value permitted by the project policy.`);
-    if (code === 'range') output.push(`RANGE env: ${key} (line ${line}) — outside the configured numeric bounds.`);
-    if (code === 'length') output.push(`LENGTH env: ${key} (line ${line}) — outside the configured text-length bounds.`);
-    if (code === 'dependency') output.push(`DEPENDENCY env: ${key}${line ? ` (line ${line})` : ''} — required when ${finding.requiredBy} is configured.`);
-    if (code === 'boolean-dependency') output.push(`DEPENDENCY env: ${key}${line ? ` (line ${line})` : ''} — required when ${finding.requiredBy} is true.`);
+    if (code === 'empty') output.push(`EMPTY ${role}: ${key} (line ${line})`);
+    if (code === 'cycle') output.push(`CYCLE ${role}: ${key} (line ${line}) — circular setting reference.`);
+    if (code === 'unsupported-reference') output.push(`UNSUPPORTED REFERENCE ${role}: ${key} (line ${line}) — use braced names or single-quote literal text.`);
+    if (code === 'profile') output.push(`PROFILE ${role}: ${key}${line ? ` (line ${line})` : ''} — ${finding.profile} requires NODE_ENV=production and DEBUG=false when DEBUG is present.`);
+    if (code === 'unexpected') output.push(`UNEXPECTED ${role}: ${key} (line ${line}) — not declared in the example.`);
+    if (code === 'unresolved') output.push(`UNRESOLVED ${role}: ${key} (line ${line}) — a referenced setting is missing or empty.`);
+    if (code === 'type') output.push(`TYPE ${role}: ${key} (line ${line}) — expected ${finding.expected}.`);
+    if (code === 'allowed') output.push(`ALLOWED ${role}: ${key} (line ${line}) — choose a value permitted by the project policy.`);
+    if (code === 'range') output.push(`RANGE ${role}: ${key} (line ${line}) — outside the configured numeric bounds.`);
+    if (code === 'length') output.push(`LENGTH ${role}: ${key} (line ${line}) — outside the configured text-length bounds.`);
+    if (code === 'dependency') output.push(`DEPENDENCY ${role}: ${key}${line ? ` (line ${line})` : ''} — required when ${finding.requiredBy} is configured.`);
+    if (code === 'boolean-dependency') output.push(`DEPENDENCY ${role}: ${key}${line ? ` (line ${line})` : ''} — required when ${finding.requiredBy} is true.`);
     if (code === 'require-any') output.push(`REQUIRE ANY env: ${finding.keys.join(', ')} — configure at least one key from this group.`);
-    if (code === 'exclusive') output.push(`EXCLUSIVE env: ${finding.keys.join(', ')} (lines ${lines.join(', ')}) — configure at most one key from this group.`);
+    if (code === 'exclusive') output.push(`EXCLUSIVE env: ${finding.keys.join(', ')} (lines ${formatFindingLines(finding)}) — configure at most one key from this group.`);
     if (code === 'no-requirements') output.push('INVALID example: no settings defined; add the required keys.');
     if (finding.hint) output.push(`  Fix: ${finding.hint}`);
   }

@@ -253,13 +253,28 @@ the example. Use `--example -` for a generated template. The mode accepts
 no `--env` argument. Run the standard check against actual settings before
 starting or deploying the app.
 
+### Check shared settings with an overlay
+
+Use `devkit check --env defaults.env --overlay deployment.env` to check the
+effective settings across two files. Where both files define the same key,
+the overlay wins, even if its value is blank. Cross-file overrides are
+expected. Malformed declarations and duplicates within either file still fail,
+including declarations whose value is overridden.
+
+Reports identify the source of value findings as `env` or `overlay`, with line
+numbers local to that file. Exclusive-group findings include a `locations`
+array in JSON in addition to the existing line list. Relationship and reference
+checks use the effective set of keys, without expanding values. Paths and values
+are omitted from reports. `--root` applies to the overlay path as well.
+Template-only mode does not accept an overlay.
+
 ### Check a piped settings file
 
-Use `--env -` (or `--example -`) to read that input from stdin. For example,
+Use `--env -`, `--example -`, or `--overlay -` to read that input from stdin. For example,
 on a POSIX shell: `cat generated.env | node bin/devkit.js check --env -`.
 On PowerShell: `Get-Content -Raw generated.env | node bin/devkit.js check --env -`.
 This also lets another tool stream generated settings directly into the checker.
-Only one settings input may use `-`; both at once fail with exit 2. A real file
+Only one settings input may use `-`; multiple uses fail with exit 2. A real file
 named `-` can be selected with `./-`. Interactive terminal input is rejected;
 use a pipe or redirection. Input must be UTF-8 and is read into memory, never
 written to disk by the checker. Empty stdin is checked as an empty file. Reports

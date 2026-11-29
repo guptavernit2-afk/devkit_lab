@@ -48,7 +48,7 @@ export function explainFindings(findings) {
     if (missing.length !== 1 || unexpected.length !== 1) continue;
     const [expected] = missing;
     const [actual] = unexpected;
-    caseHints.set(expected, `${actual.key} on env line ${actual.line} differs only in capitalization. If it is the intended setting, call it ${expected.key}.`);
+    caseHints.set(expected, `${actual.key} on ${actual.role} line ${actual.line} differs only in capitalization. If it is the intended setting, call it ${expected.key}.`);
     caseHints.set(actual, `If this setting is intended to supply ${expected.key}, match the capitalization in the example.`);
   }
 

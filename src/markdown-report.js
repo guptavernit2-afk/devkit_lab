@@ -3,6 +3,11 @@ function cell(value) {
     .replace(/[\\|`*_[\]]/g, '\\$&').replace(/\r\n|\r|\n/g, ' ');
 }
 
+export function formatFindingLines(finding) {
+  if (finding.locations) return finding.locations.map(({ role, line }) => `${role}:${line}`).join(', ');
+  return finding.lines?.join(', ') ?? finding.line;
+}
+
 export function markdownReport(report, templateOnly = false) {
   const heading = templateOnly ? '# Settings template check' : '# Project setup check';
   const requiredLabel = templateOnly ? 'Required settings declared' : 'Required settings';
@@ -13,7 +18,7 @@ export function markdownReport(report, templateOnly = false) {
   for (const finding of report.findings) {
     const keys = finding.keys?.join(', ') ?? finding.key;
     const settings = finding.requiredBy ? `${keys} (required by ${finding.requiredBy})` : keys;
-    lines.push(`| ${[finding.code, settings, finding.role, finding.lines?.join(', ') ?? finding.line, finding.hint].map(cell).join(' | ')} |`);
+    lines.push(`| ${[finding.code, settings, finding.role, formatFindingLines(finding), finding.hint].map(cell).join(' | ')} |`);
   }
   lines.push('', 'Setting values and file paths are omitted.');
   return lines.join('\n');
