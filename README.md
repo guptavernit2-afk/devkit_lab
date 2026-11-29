@@ -78,6 +78,10 @@ Unicode-aware text lengths, companion keys and exclusive choices. Run
 `npm run test:worker` to verify the combined flow. Use `--format markdown` for
 a readable CI report with the same findings and exit codes as text and JSON.
 
+The [layered deployment walkthrough](docs/layered-deployment.md) checks shared
+defaults with a deployment override. It demonstrates template preflight,
+GitHub annotations, and validation of timeouts and JSON lists.
+
 ## Supporting developer tools
 
 

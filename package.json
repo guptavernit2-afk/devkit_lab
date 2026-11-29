@@ -13,6 +13,7 @@
     "test:service": "node scripts/verify-service-demo.js",
     "test:worker": "node scripts/verify-worker-demo.js",
     "test:deployment": "node --test test/deployment-setup.test.js",
+    "test:layered": "node --test test/layered-deployment.test.js",
     "test:package": "node scripts/verify-package.js"
   },
   "engines": { "node": ">=22" }
