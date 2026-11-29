@@ -24,6 +24,14 @@ passing and failing fixtures across all report formats and stdin. It also runs
 under the existing test matrix. Markdown is a presentation format; retain JSON
 for machine consumers and preserve nonzero exit codes when saving reports.
 
+## Show findings in GitHub Actions
+
+Use `--format github` in a workflow step to emit one
+[error annotation](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#setting-an-error-message)
+per finding. Add `--explain on` for fix hints. Annotations name the file role
+and line when available. They omit file paths and values. The step still uses
+exit code 1 for findings and exit code 2 for input errors.
+
 ## Add a real preflight step
 
 In a checkout containing devkit-lab and your project's example and candidate

@@ -1,11 +1,8 @@
+import { formatFindingLines } from './finding-message.js';
+
 function cell(value) {
   return String(value ?? '—').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/[\\|`*_[\]]/g, '\\$&').replace(/\r\n|\r|\n/g, ' ');
-}
-
-export function formatFindingLines(finding) {
-  if (finding.locations) return finding.locations.map(({ role, line }) => `${role}:${line}`).join(', ');
-  return finding.lines?.join(', ') ?? finding.line;
 }
 
 export function markdownReport(report, templateOnly = false) {

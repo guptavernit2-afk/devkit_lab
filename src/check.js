@@ -8,15 +8,17 @@ import { explainFindings, findingHint } from './hints.js';
 import { integerLengthFits, validBounds, withinBounds } from './bounds.js';
 import { validDependencyTargets, validExtraPrefixes, validKeyGroups, validKeyList } from './relationships.js';
 import { nodeProductionRules } from './profiles.js';
-import { formatFindingLines, markdownReport } from './markdown-report.js';
+import { markdownReport } from './markdown-report.js';
+import { findingMessage } from './finding-message.js';
+import { githubReport } from './github-report.js';
 
-const help = `Usage: devkit check [--example <path>] [--env <path>] [--format text|json|markdown]
+const help = `Usage: devkit check [--example <path>] [--env <path>] [--format text|json|markdown|github]
 
 Compare .env.example with .env (the default paths).
 Report missing settings, empty values, and duplicate keys without printing values.
 Example keys are required unless optional. Files are read locally and never changed.
 Output defaults to text; --format json emits a versioned report without values.
-Use --format markdown for a shareable table; exit codes remain unchanged.
+Use --format markdown for a shareable table or github for Actions annotations.
 Options: --root <dir> resolves relative input and policy paths under a project.
          --optional KEY1,KEY2 allows listed example keys to be absent.
          --config <path> loads policy rules from a JSON file; CLI rules override.
@@ -348,8 +350,8 @@ export function checkCommand(args) {
       else if (!seen.has(flag)) options.set(flag, value);
     }
   }
-  if (!['text', 'json', 'markdown'].includes(options.get('--format'))) {
-    throw new CheckInputError('Format must be text, json, or markdown.');
+  if (!['text', 'json', 'markdown', 'github'].includes(options.get('--format'))) {
+    throw new CheckInputError('Format must be text, json, markdown, or github.');
   }
   const optional = options.get('--optional') && options.get('--optional') !== '-' ? options.get('--optional').split(',') : [];
   if (optional.some(key => !/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) || new Set(optional).size !== optional.length) {
@@ -383,6 +385,7 @@ export function checkCommand(args) {
     extraPrefixes, profile: options.get('--profile'),
   });
   if (explain) report.findings = explainFindings(report.findings);
+  if (options.get('--format') === 'github') return { output: githubReport(report.findings, templateOnly), exitCode: report.findings.length ? 1 : 0 };
   if (options.get('--format') === 'markdown') return { output: markdownReport(report, templateOnly), exitCode: report.findings.length ? 1 : 0 };
   if (options.get('--format') === 'json') {
     return {
@@ -399,25 +402,7 @@ export function checkCommand(args) {
   }
   const output = [templateOnly ? 'devkit-lab — settings template check' : 'devkit-lab — project setup check', ''];
   for (const finding of report.findings) {
-    const { code, role, key, line, lines } = finding;
-    if (code === 'invalid') output.push(`INVALID ${role}: line ${line} — expected a valid KEY=value declaration.`);
-    if (code === 'duplicate') output.push(`DUPLICATE ${role}: ${key} (lines ${lines.join(', ')})`);
-    if (code === 'missing') output.push(`MISSING env: ${key}`);
-    if (code === 'empty') output.push(`EMPTY ${role}: ${key} (line ${line})`);
-    if (code === 'cycle') output.push(`CYCLE ${role}: ${key} (line ${line}) — circular setting reference.`);
-    if (code === 'unsupported-reference') output.push(`UNSUPPORTED REFERENCE ${role}: ${key} (line ${line}) — use braced names or single-quote literal text.`);
-    if (code === 'profile') output.push(`PROFILE ${role}: ${key}${line ? ` (line ${line})` : ''} — ${finding.profile} requires NODE_ENV=production and DEBUG=false when DEBUG is present.`);
-    if (code === 'unexpected') output.push(`UNEXPECTED ${role}: ${key} (line ${line}) — not declared in the example.`);
-    if (code === 'unresolved') output.push(`UNRESOLVED ${role}: ${key} (line ${line}) — a referenced setting is missing or empty.`);
-    if (code === 'type') output.push(`TYPE ${role}: ${key} (line ${line}) — expected ${finding.expected}.`);
-    if (code === 'allowed') output.push(`ALLOWED ${role}: ${key} (line ${line}) — choose a value permitted by the project policy.`);
-    if (code === 'range') output.push(`RANGE ${role}: ${key} (line ${line}) — outside the configured numeric bounds.`);
-    if (code === 'length') output.push(`LENGTH ${role}: ${key} (line ${line}) — outside the configured text-length bounds.`);
-    if (code === 'dependency') output.push(`DEPENDENCY ${role}: ${key}${line ? ` (line ${line})` : ''} — required when ${finding.requiredBy} is configured.`);
-    if (code === 'boolean-dependency') output.push(`DEPENDENCY ${role}: ${key}${line ? ` (line ${line})` : ''} — required when ${finding.requiredBy} is true.`);
-    if (code === 'require-any') output.push(`REQUIRE ANY env: ${finding.keys.join(', ')} — configure at least one key from this group.`);
-    if (code === 'exclusive') output.push(`EXCLUSIVE env: ${finding.keys.join(', ')} (lines ${formatFindingLines(finding)}) — configure at most one key from this group.`);
-    if (code === 'no-requirements') output.push('INVALID example: no settings defined; add the required keys.');
+    output.push(findingMessage(finding));
     if (finding.hint) output.push(`  Fix: ${finding.hint}`);
   }
   output.push(report.findings.length
