@@ -325,6 +325,14 @@ settings are skipped. Reports include `expected: "http-url"`, never the URL.
 This is syntax validation only: no DNS, HTTP requests, or availability checks.
 Do not use this type for database connection strings or interpolated endpoints.
 
+### Redis broker URLs
+
+Use `--types PAPERLESS_REDIS:redis-url` for a TCP Redis or TLS Redis broker.
+The checker accepts an optional username/password, explicit port, and database
+number such as `/0`. Query options, URL fragments and Unix sockets are outside
+this rule's supported subset. It checks syntax locally, omits the entire URL
+from reports, and does not test connectivity or credentials.
+
 ### Standalone host settings
 
 Use `--types SMTP_HOST:host` or `"types": { "SMTP_HOST": "host" }` when the

@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "types": {
+    "PAPERLESS_REDIS": "redis-url",
+    "PAPERLESS_TASK_WORKERS": "integer"
+  },
+  "ranges": {
+    "PAPERLESS_TASK_WORKERS": {
+      "min": 1
+    }
+  }
+}

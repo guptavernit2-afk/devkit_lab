@@ -43,7 +43,8 @@
           "json-object",
           "host",
           "json-array",
-          "duration"
+          "duration",
+          "redis-url"
         ]
       }
     },

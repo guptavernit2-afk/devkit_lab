@@ -18,6 +18,7 @@ const hints = {
   'no-requirements': 'Add at least one KEY=value declaration to the example file.',
 };
 const typeHints = {
+  'redis-url': 'Use a redis:// or rediss:// URL with a host and optional port and database number.',
   duration: 'Use a whole number followed by ms, s, m, h, or d. The duration must fit in a safe integer number of milliseconds.',
   host: 'Use a hostname or bare IP address without a scheme, path, port, brackets, or spaces.',
   'json-array': 'Use a JSON array with brackets. Single-quote the dotenv value to preserve the JSON quotes and backslashes.',
