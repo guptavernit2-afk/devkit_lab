@@ -16,7 +16,7 @@ Catch environment configuration mistakes before an app starts. Devkit Lab compar
 
 ## Quick start
 
-After installing the release in your app, generate a policy and check the template against your source code.
+From the directory containing your app’s `.env.example`, run these commands with the [release installed](#install-the-release-in-another-project). `devkit init` generates `policy.json` from the template. Replace `src` with the directory containing your JavaScript or TypeScript files.
 
 ```sh
 npm exec --offline -- devkit init
@@ -84,6 +84,7 @@ To package the current source yourself, run `npm pack` from this repository and 
 | References | Optionally checks direct `${NAME}` references for missing or blank targets, cycles, and unsupported syntax. | Browser and CLI |
 | Project rules | Enforces declared types, bounds, value lists, companion settings, alternative groups, and production conventions. | CLI |
 | Template-only validation | Checks the example and policy before a deployment file is available. | CLI |
+| Undeclared settings in source | With `--scan`, reports the file and line of a literal reference such as `process.env.QUEUE_URL` or `import.meta.env.VITE_API_URL` when the key is absent from the template. Computed names are outside the scan’s scope. | CLI |
 | Automation | Returns a process exit code and a text, JSON, Markdown, GitHub, or JUnit report. | CLI |
 
 Names are case-sensitive. The parser accepts comments, `export`, quoted multiline values, and UTF-8 with a leading BOM. Single quotes preserve literal text. The checker reads files without editing them, consulting shell variables, expanding references, or executing declarations. A passing report covers the selected file contract. Starting the app, connecting to a database, and checking real credentials are separate runtime tests. [File syntax and rule reference](docs/setup-checker.md)
@@ -155,6 +156,8 @@ These steps let a pull request check the policy and source declarations without 
     scan: src
 ```
 
+In the AgentVerse Studio draft PR, the worker read `AGENTVERSE_WORKER_SNAPSHOT`, but the example template omitted it. Devkit’s template check flagged the worker at line 8. Adding the declaration made that check pass with no deployment credentials. [Example PR](https://github.com/guptavernit2-afk/AgentVerse-Studio-Public/pull/1) · [Failing check](https://github.com/guptavernit2-afk/AgentVerse-Studio-Public/actions/runs/46392042341) · [Passing check](https://github.com/guptavernit2-afk/AgentVerse-Studio-Public/actions/runs/46392163202)
+
 | Exit code | Meaning | Action |
 | --- | --- | --- |
 | `0` | The selected check passed | Check the reported scope before using it as a deployment gate. |
@@ -187,6 +190,8 @@ flowchart TD
     E --> F["Findings: code, role, key and source lines"]
     F --> U["Browser report with fix hints"]
     F --> R["CLI formatter and exit status"]
+    CL --> S["Optional JS/TS scan against template keys"]
+    S -->|Undeclared keys with file and line| R
 ```
 
 Both interfaces call `inspectSettings`. It parses each input independently and retains its declaration lines. The effective settings combine base and override values. Rules inspect those values in memory, and the adapters receive findings suitable for display. This lets a base file keep a duplicate finding even when an override supplies the final value. [Shared checker](src/settings.js) · [Browser adapter](src/browser-check.js) · [CLI adapter](src/check.js)
@@ -207,6 +212,7 @@ The CLI also includes `json` for formatting and validation, `url` for component 
 | Location | Contents |
 | --- | --- |
 | [bin/](bin/) | CLI entry point and command dispatch |
+| [action.yml](action.yml) | Composite GitHub Action that runs the CLI in a consumer repository |
 | [src/](src/) | Dotenv parser, validation engine, policies, report formatters, browser adapter and loopback server |
 | [ui/](ui/) | Inspector HTML, CSS, interactions, and locally served typeface |
 | [examples/](examples/) | Committed dummy templates, policies, and passing and failing inputs |
@@ -220,7 +226,7 @@ The CLI also includes `json` for formatting and validation, `url` for component 
 | Command | What it verifies or produces |
 | --- | --- |
 | `npm test` | Complete Node test suite |
-| `npm run test:browser` | Fourteen real-file combinations in Chrome or Edge, including overlay removal, duplicate locations, private values and responsive layouts. Use `CHROME_BIN` for a nonstandard executable path. |
+| `npm run test:browser` | Fifteen real-file combinations in Chrome or Edge, including overlay removal, duplicate locations, private values and responsive layouts. Use `CHROME_BIN` for a nonstandard executable path. |
 | `npm run test:package` | Builds a tarball, installs it offline in a temporary consumer, and exercises passing and failing checks. |
 | `npm run test:demo`, `test:service`, `test:worker`, `test:deployment`, `test:layered` | Focused fixture walkthroughs. Run each script with `npm run`. |
 | `npm run build:demo` | Creates an allowlisted static site in `dist/demo/` for a domain root or a repository subpath. |
