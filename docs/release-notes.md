@@ -1,5 +1,19 @@
 # Release notes
 
+## v0.3.0
+
+Select a finding to highlight its source lines. Duplicate settings highlight
+each declaration in the example, and a missing key points to the line in the
+template that requires it. Compare **With mistakes** and **Corrected** side by
+side and switch between their reports.
+
+On a phone, the selected finding shows its source lines underneath. **Show
+files** opens the full example. When checking your own files, the inspector
+shows the filename, line numbers, and setting keys while keeping values hidden.
+
+Download `devkit-lab-0.3.0.tgz` and `SHA256SUMS.txt` from the
+[GitHub release](https://github.com/guptavernit2-afk/devkit_lab/releases/tag/v0.3.0).
+
 ## v0.2.0
 
 The downloadable CLI now serves the same inspector as the public demos. Run
