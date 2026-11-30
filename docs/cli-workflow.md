@@ -10,7 +10,9 @@ The generator infers ports, booleans, Redis and HTTP URLs, hosts, durations and 
 2. Run the template-only command above. The checker exits 1 and identifies the file and line using QUEUE_URL.
 3. Add `QUEUE_URL=` to the template and repeat the command. The check exits 0. To check deployment values too, omit `--template-only on` and supply your settings file.
 
-The scanner recognizes uppercase literal keys in dot and quoted bracket accesses on `process.env` and `import.meta.env`. It uses text patterns. Aliases, destructuring, computed keys and expressions inside template literals are outside its coverage. Code-like text in regular expressions or JSX can match. It ignores common runtime keys (NODE_ENV, PATH, HOME, CI, PWD, USER, TZ), symlink entries, dependency/build directories and files larger than 1 MiB. Repeat `--scan` for multiple directories under the project root. Source findings include project-relative paths and line numbers.
+The scanner recognizes uppercase literal keys in dot and quoted bracket accesses on `process.env` and `import.meta.env`. It uses text patterns. Aliases, destructuring, computed keys and expressions inside template literals are outside its coverage. Code-like text in regular expressions or JSX can match. It ignores common runtime keys (NODE_ENV, PATH, HOME, CI, PWD, USER, TZ), symlink entries, dependency/build directories and files larger than 1 MiB. Vite supplies `DEV`, `PROD`, `MODE`, `BASE_URL`, and `SSR` on `import.meta.env`. The scanner checks same-named `process.env` settings against the template. [Vite environment constants](https://vite.dev/guide/env-and-mode#built-in-constants)
+
+Repeat `--scan` for multiple directories under the project root. Source findings include project-relative paths and line numbers.
 
 ## Real source pilots
 

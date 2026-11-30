@@ -6,6 +6,8 @@ const skipped = new Set(['.git', 'node_modules', 'dist', 'build', 'coverage', '.
 const extensions = new Set(['.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs', '.mts', '.cts']);
 const builtins = new Set(['NODE_ENV', 'PATH', 'HOME', 'CI', 'PWD', 'USER', 'TZ']);
 
+const viteBuiltins = new Set(['DEV', 'PROD', 'MODE', 'BASE_URL', 'SSR']);
+
 // Skip comments and quoted text. Capture literal accesses only, never source snippets.
 const tokens = /\/\/[^\r\n]*|\/\*[\s\S]*?(?:\*\/|$)|"(?:\\[\s\S]|[^"\\])*"|\'(?:\\[\s\S]|[^'\\])*\'|\x60(?:\\[\s\S]|[^\x60\\])*\x60|(?<![\w$.])(?:process\.env|import\.meta\.env)(?:\.([A-Z][A-Z0-9_]*)(?![\w$])|\[\s*(["'])([A-Z][A-Z0-9_]*)\2\s*\])/g;
 
@@ -16,6 +18,7 @@ function inspectSource(text, file, declared, findings) {
   for (const match of text.matchAll(tokens)) {
     const key = match[1] ?? match[3];
     if (!key || builtins.has(key) || declared.has(key)) continue;
+    if (match[0].startsWith('import.meta.env') && viteBuiltins.has(key)) continue;
     line += (text.slice(cursor, match.index).match(/\r\n|[\r\n\u2028\u2029]/g) ?? []).length;
     cursor = match.index;
     const location = line + ':' + key;

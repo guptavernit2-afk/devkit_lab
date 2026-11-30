@@ -63,3 +63,19 @@ test('scan reports literal references, skips ignored inputs, and clears after te
   writeFileSync(join(root, '.env.example'), 'PORT=\nAPI_URL=\nQUEUE=\n');
   assert.equal((await run(args)).exitCode, 0);
 });
+
+test('Vite built-ins do not mask application settings with the same name', async t => {
+  const root = project(t, 'VITE_API_URL=\n');
+  mkdirSync(join(root, 'src'));
+  writeFileSync(join(root, 'src', 'config.ts'), [
+    'import.meta.env.DEV; import.meta.env.PROD; import.meta.env["MODE"];',
+    "import.meta.env.BASE_URL; import.meta.env['SSR'];",
+    'process.env.MODE; import.meta.env.VITE_ANALYTICS_ID;',
+  ].join('\n'));
+  const args = ['check', '--root', root, '--template-only', 'on', '--scan', 'src', '--format', 'json'];
+  const result = await run(args);
+  assert.equal(result.exitCode, 1);
+  assert.deepEqual(JSON.parse(result.output).findings.map(f => [f.key, f.line]), [['MODE', 3], ['VITE_ANALYTICS_ID', 3]]);
+  writeFileSync(join(root, '.env.example'), 'VITE_API_URL=\nMODE=\nVITE_ANALYTICS_ID=\n');
+  assert.equal((await run(args)).exitCode, 0);
+});
