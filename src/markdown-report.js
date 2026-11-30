@@ -15,8 +15,8 @@ export function markdownReport(report, templateOnly = false) {
   for (const finding of report.findings) {
     const keys = finding.keys?.join(', ') ?? finding.key;
     const settings = finding.requiredBy ? `${keys} (required by ${finding.requiredBy})${formatTriggerLocation(finding)}` : keys;
-    lines.push(`| ${[finding.code, settings, finding.role, formatFindingLines(finding), finding.hint].map(cell).join(' | ')} |`);
+    lines.push(`| ${[finding.code, settings, finding.file ?? finding.role, formatFindingLines(finding), finding.hint].map(cell).join(' | ')} |`);
   }
-  lines.push('', 'Setting values and file paths are omitted.');
+  lines.push('', report.findings.some(f => f.file) ? 'Source paths are relative to the project. Setting values are omitted.' : 'Setting values and file paths are omitted.');
   return lines.join('\n');
 }

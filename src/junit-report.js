@@ -1,4 +1,4 @@
-import { findingMessage } from './finding-message.js';
+import { reportMessage } from './report-message.js';
 
 function xmlText(text) {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -11,7 +11,7 @@ export function junitReport(findings, templateOnly = false) {
     `  <testsuite name="devkit-lab" tests="1" failures="${failures}" errors="0" skipped="0">`];
   const testcase = `    <testcase classname="devkit-lab" name="${name}"`;
   if (failures) {
-    const messages = findings.map(finding => findingMessage(finding) + (finding.hint ? '\n  Fix: ' + finding.hint : ''));
+    const messages = findings.map(finding => reportMessage(finding) + (finding.hint ? '\n  Fix: ' + finding.hint : ''));
     lines.push(testcase + '>', `      <failure message="${findings.length} setup finding(s)">${xmlText(messages.join('\n'))}</failure>`, '    </testcase>');
   } else {
     lines.push(testcase + '/>');

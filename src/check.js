@@ -1,13 +1,14 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readSettings } from './settings-input.js';
+import { relative, resolve } from 'node:path';
 import { loadPolicy } from './policy.js';
 import { markdownReport } from './markdown-report.js';
-import { findingMessage } from './finding-message.js';
+import { reportMessage } from './report-message.js';
 import { githubReport } from './github-report.js';
 import { junitReport } from './junit-report.js';
 import { settingTypes } from './types.js';
 import { explainFindings } from './hints.js';
-import { CheckInputError, inspectSettings } from './settings.js';
+import { scanSources } from './scan.js';
+import { CheckInputError, inspectSettings, parseSettings } from './settings.js';
 
 export { inspectSettings, parseSettings } from './settings.js';
 
@@ -19,6 +20,7 @@ Example keys are required unless optional. Files are read locally and never chan
 Output defaults to text; --format json emits a versioned report without values.
 Use --format markdown for a table, github for Actions annotations, or junit for CI test reports.
 Options: --root <dir> resolves relative input and policy paths under a project.
+         --scan <dir> checks literal JavaScript/TypeScript settings references (repeatable).
          --optional KEY1,KEY2 allows listed example keys to be absent.
          --config <path> loads policy rules from a JSON file; CLI rules override.
          --template-only on|off checks the example and policy without an env input.
@@ -33,34 +35,10 @@ Options: --root <dir> resolves relative input and policy paths under a project.
 Exit codes: 0 = clean, 1 = findings, 2 = invalid arguments or unreadable files.
 Example: devkit check --example .env.example --env .env.production`;
 
-function readSettings(path, role) {
-  const piped = path === '-';
-  if (piped && process.stdin.isTTY) {
-    throw new CheckInputError(`Pipe the ${role} settings into standard input or pass a file path.`);
-  }
-
-  let bytes;
-  try {
-    bytes = readFileSync(piped ? 0 : path);
-  } catch (error) {
-    if (piped) throw new CheckInputError(`Cannot read ${role} settings from standard input. Check the pipe or redirection.`);
-    if (error.code === 'ENOENT') {
-      throw new CheckInputError(`Cannot find the ${role} settings file. Check --${role} and --root.`);
-    }
-    throw new CheckInputError(`Cannot read the ${role} settings file. Choose a file and check its permissions.`);
-  }
-
-  try {
-    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
-  } catch {
-    const input = piped ? 'on standard input' : 'file';
-    throw new CheckInputError(`The ${role} settings ${input} must use valid UTF-8 encoding.`);
-  }
-}
-
 export function checkCommand(args) {
   if (args.length === 1 && (args[0] === '--help' || args[0] === '-h')) return help;
   const options = new Map([['--example', '.env.example'], ['--env', '.env'], ['--overlay', ''], ['--format', 'text'], ['--optional', ''], ['--types', ''], ['--references', 'ignore'], ['--extras', 'allow'], ['--config', ''], ['--root', ''], ['--template-only', 'off'], ['--profile', 'none'], ['--explain', 'off']]);
+  const scans = [];
   const seen = new Set();
   let allowed = new Map();
   let disallowed = new Map();
@@ -75,6 +53,10 @@ export function checkCommand(args) {
   for (let i = 0; i < args.length; i += 2) {
     const flag = args[i];
     const value = args[i + 1];
+    if (flag === '--scan' && value && !value.startsWith('--')) {
+      scans.push(value);
+      continue;
+    }
     if (!options.has(flag) || seen.has(flag) || !value || value.startsWith('--')) {
       throw new CheckInputError(help);
     }
@@ -136,9 +118,13 @@ export function checkCommand(args) {
     references: options.get('--references') === 'check', extras: options.get('--extras') === 'error',
     extraPrefixes, profile: options.get('--profile'),
   });
+  if (scans.length) {
+    const drift = scanSources(root, scans, parseSettings(exampleText).settings);
+    report.findings = report.findings.concat(drift);
+  }
   if (explain) report.findings = explainFindings(report.findings);
   if (options.get('--format') === 'junit') return { output: junitReport(report.findings, templateOnly), exitCode: report.findings.length ? 1 : 0 };
-  if (options.get('--format') === 'github') return { output: githubReport(report.findings, templateOnly), exitCode: report.findings.length ? 1 : 0 };
+  if (options.get('--format') === 'github') return { output: githubReport(report.findings, templateOnly, relative(process.env.GITHUB_WORKSPACE || process.cwd(), resolve(root || '.'))), exitCode: report.findings.length ? 1 : 0 };
   if (options.get('--format') === 'markdown') return { output: markdownReport(report, templateOnly), exitCode: report.findings.length ? 1 : 0 };
   if (options.get('--format') === 'json') {
     return {
@@ -156,7 +142,7 @@ export function checkCommand(args) {
   }
   const output = [templateOnly ? 'devkit-lab — settings template check' : 'devkit-lab — project setup check', ''];
   for (const finding of report.findings) {
-    output.push(findingMessage(finding));
+    output.push(reportMessage(finding));
     if (finding.hint) output.push(`  Fix: ${finding.hint}`);
   }
   output.push(report.findings.length
