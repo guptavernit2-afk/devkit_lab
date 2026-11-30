@@ -35,7 +35,7 @@ on your device. The UI shows a count and up to 25 findings at a time. Choose
 ## Run locally or publish
 
 From a current source checkout, run `node bin/devkit.js ui` and open the local
-address it prints. Press Ctrl+C to stop the server. After installing the v0.3.0 release tarball, run `npm exec --offline -- devkit ui`
+address it prints. Press Ctrl+C to stop the server. After installing the v0.4.0 release tarball, run `npm exec --offline -- devkit ui`
 from the consumer project. Both public hosts follow `main`. The release tarball contains the UI shipped with that version.
 
 To publish your own copy, use Node.js 22 or later.

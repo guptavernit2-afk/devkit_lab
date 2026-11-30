@@ -10,8 +10,11 @@ import { uuidCommand } from '../src/uuid.js';
 import { checkCommand } from '../src/check.js';
 import { uiCommand } from '../src/ui.js';
 
+import { initCommand } from '../src/init.js';
+
 export const commands = new Map([
   ['check', { description: 'Check project settings before deployment (check --help)', run: checkCommand }],
+  ['init', { description: 'Generate a starter policy from the template', run: initCommand }],
   ['ui', { description: 'Open a local browser interface for setup checks', run: uiCommand }],
   ['uuid', { description: 'Generate random UUIDs (uuid --help)', run: uuidCommand }],
   ['hash', { description: 'Calculate SHA-256 checksums (hash --help)', run: hashCommand }],

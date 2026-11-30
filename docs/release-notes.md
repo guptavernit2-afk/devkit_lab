@@ -1,5 +1,9 @@
 # Release notes
 
+## v0.4.0
+
+Generate a starter policy with `devkit init`. Use `devkit check --scan src` or the reusable GitHub Action to catch literal source references missing from a template. [CLI workflow and pilot results](cli-workflow.md)
+
 ## v0.3.0
 
 Select a finding to highlight its source lines. Duplicate settings highlight

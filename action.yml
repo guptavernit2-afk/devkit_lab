@@ -1,0 +1,69 @@
+name: Devkit Lab environment check
+description: Validate a project configuration or its template and JavaScript source
+inputs:
+  root:
+    description: Project directory
+    required: false
+  example:
+    description: Template file
+    required: false
+  env:
+    description: Settings file
+    required: false
+  overlay:
+    description: Optional override file
+    required: false
+  config:
+    description: Policy JSON file
+    required: false
+  template-only:
+    description: Check just the template (on or off)
+    required: false
+  extras:
+    description: Unexpected key policy
+    required: false
+  references:
+    description: Variable reference policy
+    required: false
+  profile:
+    description: Deployment profile
+    required: false
+  explain:
+    description: Show fix guidance
+    required: false
+  format:
+    description: Report format
+    required: false
+    default: github
+  scan:
+    description: JavaScript or TypeScript source directory
+    required: false
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+    - name: Check environment configuration
+      shell: bash
+      env:
+        ARG_ROOT: ${{ inputs['root'] }}
+        ARG_EXAMPLE: ${{ inputs['example'] }}
+        ARG_ENV: ${{ inputs['env'] }}
+        ARG_OVERLAY: ${{ inputs['overlay'] }}
+        ARG_CONFIG: ${{ inputs['config'] }}
+        ARG_TEMPLATE_ONLY: ${{ inputs['template-only'] }}
+        ARG_EXTRAS: ${{ inputs['extras'] }}
+        ARG_REFERENCES: ${{ inputs['references'] }}
+        ARG_PROFILE: ${{ inputs['profile'] }}
+        ARG_EXPLAIN: ${{ inputs['explain'] }}
+        ARG_FORMAT: ${{ inputs['format'] }}
+        ARG_SCAN: ${{ inputs['scan'] }}
+      run: |
+        args=()
+        for key in root example env overlay config template-only extras references profile explain format scan; do
+          name="ARG_$(printf '%s' "$key" | tr '[:lower:]' '[:upper:]')"
+          name="${name//-/_}"
+          if [[ -n "${!name}" ]]; then args+=("--$key" "${!name}"); fi
+        done
+        node "$GITHUB_ACTION_PATH/bin/devkit.js" check "${args[@]}"

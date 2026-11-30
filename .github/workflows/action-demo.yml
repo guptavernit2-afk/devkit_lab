@@ -1,0 +1,66 @@
+name: API and worker drift pilots
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - app: api
+            source: https://raw.githubusercontent.com/parse-community/parse-server/84aa456e532167992b3d17993faa4492e9befb9d/src/defaults.js
+            filename: defaults.js
+            declared: 'TESTING VERBOSE JSON_LOGS'
+            missing: PARSE_SERVER_LOGS_FOLDER
+            line: 8
+          - app: worker
+            source: https://raw.githubusercontent.com/graphile/worker/b6d167b00eadb1c2c717fa058df36ebebf5b31cd/src/config.ts
+            filename: config.ts
+            declared: 'DATABASE_URL'
+            missing: GRAPHILE_WORKER_SCHEMA
+            line: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare pinned upstream source and a partial template
+        env:
+          SOURCE: ${{ matrix.source }}
+          FILE: ${{ matrix.filename }}
+          DECLARED: ${{ matrix.declared }}
+        run: |
+          mkdir -p pilot/src
+          curl --fail --silent --show-error --retry 3 "$SOURCE" -o "pilot/src/$FILE"
+          for key in $DECLARED; do echo "$key="; done > pilot/.env.example
+          node bin/devkit.js init --root pilot
+      - name: Detect the deliberately missing setting
+        id: incomplete
+        continue-on-error: true
+        uses: ./
+        with:
+          root: pilot
+          scan: src
+          template-only: 'on'
+          config: policy.json
+      - name: Verify the diagnostic and complete the template
+        env:
+          OUTCOME: ${{ steps.incomplete.outcome }}
+          MISSING: ${{ matrix.missing }}
+          FILE: ${{ matrix.filename }}
+          LINE: ${{ matrix.line }}
+        run: |
+          test "$OUTCOME" = failure
+          status=0
+          node bin/devkit.js check --root pilot --scan src --template-only on --format github > "$RUNNER_TEMP/diagnostics" || status=$?
+          test "$status" = 1
+          grep -F "::error file=pilot/src/$FILE,line=$LINE," "$RUNNER_TEMP/diagnostics" | grep -F "UNDECLARED $MISSING "
+          echo "$MISSING=" >> pilot/.env.example
+      - name: Check the corrected template
+        uses: ./
+        with:
+          root: pilot
+          scan: src
+          config: policy.json
+          template-only: 'on'

@@ -32,7 +32,7 @@ for machine consumers and preserve nonzero exit codes when saving reports.
 Use `--format github` in a workflow step to emit one
 [error annotation](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#setting-an-error-message)
 per finding. Add `--explain on` for fix hints. Annotations name the file role
-and line when available. They omit file paths and values. The step still uses
+and line when available. With `--scan`, undeclared source references identify the source file and line. Setting values stay hidden. The step still uses
 exit code 1 for findings and exit code 2 for input errors.
 
 ## Save JUnit results

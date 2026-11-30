@@ -47,6 +47,14 @@ try {
   assert.equal(success.status, 'pass');
   assert.equal(success.issueCount, 0);
 
+  npm(consumer, ['exec', '--offline', '--', 'devkit', 'init']);
+  mkdirSync(join(consumer, 'src'));
+  writeFileSync(join(consumer, 'src', 'worker.ts'), 'process.env.QUEUE_URL;');
+  const scanArgs = ['exec', '--offline', '--', 'devkit', 'check', '--config', 'policy.json', '--scan', 'src', '--template-only', 'on', '--format', 'json'];
+  assert.equal(JSON.parse(npm(consumer, scanArgs, 1)).findings[0].key, 'QUEUE_URL');
+  writeFileSync(join(consumer, '.env.example'), 'PORT=\nMODE=\nQUEUE_URL=');
+  assert.equal(JSON.parse(npm(consumer, scanArgs)).status, 'pass');
+
   const demo = join(scratch, 'demo');
   buildDemo(demo);
   const modulePath = join(consumer, 'node_modules', packed.name, 'src', 'ui.js');

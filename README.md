@@ -16,6 +16,15 @@ Catch environment configuration mistakes before an app starts. Devkit Lab compar
 
 ## Quick start
 
+After installing the release in your app, generate a policy and check the template against your source code.
+
+```sh
+npm exec --offline -- devkit init
+npm exec --offline -- devkit check --config policy.json --scan src --template-only on
+```
+
+Review the generated rules. For example, a timeout inferred as a duration expects a unit such as `30s`. A source reference to an undeclared key produces a finding with its file and line. [Install the CLI](#install-the-release-in-another-project) · [API and worker walkthrough](docs/cli-workflow.md)
+
 ### Try the browser
 
 1. Open the inspector. In the built-in example, both declarations of `PORT` are valid on their own. Together they make the settings ambiguous. Both `PORT` lines are highlighted when the example opens. Select the `MODE` finding to highlight line 3 of the template.
@@ -53,10 +62,10 @@ To use the inspector locally, run `node bin/devkit.js ui` and open the loopback 
 
 ### Install the release in another project
 
-Download `devkit-lab-0.3.0.tgz` into your app directory, then install the local file. The package includes the CLI and the browser inspector as shipped in v0.3.0. The live demo follows `main`. The release includes `SHA256SUMS.txt` for verifying the download. [v0.3.0 release and downloads](https://github.com/guptavernit2-afk/devkit_lab/releases/tag/v0.3.0)
+Download `devkit-lab-0.4.0.tgz` into your app directory, then install the local file. The package includes the CLI and the browser inspector as shipped in v0.4.0. The live demo follows `main`. The release includes `SHA256SUMS.txt` for verifying the download. [v0.4.0 release and downloads](https://github.com/guptavernit2-afk/devkit_lab/releases/tag/v0.4.0)
 
 ```sh
-npm install --save-dev --offline ./devkit-lab-0.3.0.tgz
+npm install --save-dev --offline ./devkit-lab-0.4.0.tgz
 npm exec --offline -- devkit check --explain on
 ```
 
@@ -85,6 +94,7 @@ Run `node bin/devkit.js check --help` from a checkout or `devkit check --help` f
 
 | Option | How to use it |
 | --- | --- |
+| `--scan <dir>` | Check literal JS/TS setting references against the template. Repeat for multiple source directories. |
 | `--root <dir>` | Resolve relative input and policy paths under an app or monorepo subdirectory. Defaults to the working directory. |
 | `--example <path>`, `--env <path>` | Choose the template and base file. Defaults are `.env.example` and `.env`. |
 | `--overlay <path>` | Add one deployment override. Pass `-` to exactly one of the three file options to read that input from stdin. |
@@ -133,6 +143,17 @@ node bin/devkit.js check --root examples/layered --config policy.json --env defa
 ```
 
 ## Reports and CI
+
+These steps let a pull request check the policy and source declarations without deployment credentials.
+
+```yaml
+- uses: actions/checkout@v4
+- uses: guptavernit2-afk/devkit_lab@v0.4.0
+  with:
+    template-only: 'on'
+    config: policy.json
+    scan: src
+```
 
 | Exit code | Meaning | Action |
 | --- | --- | --- |

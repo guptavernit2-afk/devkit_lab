@@ -37,6 +37,12 @@ PR and commit counts are secondary to useful, reliable behavior.
 The first release adds an installable offline tarball, a local UI, and
 compatibility pilots based on FastAPI deployment and Paperless worker settings.
 
+## v0.4.0 delivered
+
+- Generate starter policies from template keys.
+- Run the checker as a reusable GitHub Action.
+- Check undeclared JS/TS source references against Parse Server and Graphile Worker configuration sources.
+
 ## Next, in priority order
 
 1. Exercise the checker against real project setup flows and turn reported gaps
