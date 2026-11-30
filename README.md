@@ -53,10 +53,10 @@ To use the inspector locally, run `node bin/devkit.js ui` and open the loopback 
 
 ### Install the release in another project
 
-Download `devkit-lab-0.2.0.tgz` into your app directory, then install the local file. The package includes the CLI and the browser inspector as shipped in v0.2.0. The live demo follows `main`. The release includes `SHA256SUMS.txt` for verifying the download. [v0.2.0 release and downloads](https://github.com/guptavernit2-afk/devkit_lab/releases/tag/v0.2.0)
+Download `devkit-lab-0.3.0.tgz` into your app directory, then install the local file. The package includes the CLI and the browser inspector as shipped in v0.3.0. The live demo follows `main`. The release includes `SHA256SUMS.txt` for verifying the download. [v0.3.0 release and downloads](https://github.com/guptavernit2-afk/devkit_lab/releases/tag/v0.3.0)
 
 ```sh
-npm install --save-dev --offline ./devkit-lab-0.2.0.tgz
+npm install --save-dev --offline ./devkit-lab-0.3.0.tgz
 npm exec --offline -- devkit check --explain on
 ```
 
